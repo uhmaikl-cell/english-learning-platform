@@ -1,0 +1,341 @@
+@import "tailwindcss";
+
+/* ═══ ДИЗАЙН-СИСТЕМА: CSS-ПЕРЕМЕННЫЕ ТЕМ (СВЕТЛАЯ / ТЕМНАЯ) ═══ */
+:root {
+  /* Единая таверная палитра (используется всеми экранами платформы) */
+  --tavern-ink: #150c06;
+  --tavern-wood: #2a1709;
+  --tavern-wood-deep: #120801;
+  --tavern-gold: #f0b429;
+  --tavern-gold-soft: #fcd34d;
+  --tavern-brass: #b45309;
+  --tavern-parchment: #f4e7c8;
+  --tavern-line: rgba(180, 83, 9, 0.42);
+  --tavern-line-soft: rgba(245, 158, 11, 0.18);
+  /* Светлая тема (Parchment & Warm Stone) */
+  --bg-app: #f5f0e6;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #faf6ef;
+  --bg-navbar: rgba(255, 255, 255, 0.85);
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --border-color: #e2d9cc;
+  --border-gold: #c2882e;
+  --accent-gold: #d97706;
+  --accent-glow: rgba(217, 119, 6, 0.25);
+  --shadow-card: 0 10px 25px -5px rgba(100, 70, 30, 0.1), 0 8px 10px -6px rgba(100, 70, 30, 0.05);
+  --drawer-bg: #fcf9f2;
+}
+
+:root[data-theme="dark"],
+.dark {
+  /* Темная тема (Dark Fantasy Tavern & Weathered Wood) */
+  --bg-app: #090502;
+  --bg-surface: #17100b;
+  --bg-surface-elevated: #241912;
+  --bg-navbar: rgba(18, 12, 8, 0.88);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: #3b281a;
+  --border-gold: #b45309;
+  --accent-gold: #f59e0b;
+  --accent-glow: rgba(245, 158, 11, 0.2);
+  --shadow-card: 0 20px 35px -10px rgba(0, 0, 0, 0.85), 0 0 15px rgba(0, 0, 0, 0.6);
+  --drawer-bg: #130d08;
+}
+
+/* ═══ Базовые системные сбросы ═══ */
+html, body, #app {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
+}
+
+/* Скрытие дефолтных скроллбаров для игрового погружения */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-gold);
+  border-radius: 9999px;
+}
+
+/* ═══ Текстурированные фоны ═══ */
+.app-wood-background,
+.tavern-main-layout {
+  position: relative;
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(ellipse at 50% 30%, var(--accent-glow) 0%, transparent 70%);
+  background-size: cover;
+  background-position: center center;
+}
+
+.dark .app-wood-background {
+  background-image:
+    radial-gradient(ellipse at 50% 40%, rgba(245, 158, 11, 0.08) 0%, rgba(20, 10, 5, 0.6) 50%, rgba(5, 2, 1, 0.95) 85%, #020101 100%),
+    url('./assets/tavern_interior.png'),
+    url('./assets/wood_table_warm.png');
+}
+
+/* ═══ Анимации переходов Vue <Transition> ═══ */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+.slide-down-enter-from,
+.slide-down-leave-to {
+  transform: translateY(-20px);
+  opacity: 0;
+}
+
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.drawer-enter-from,
+.drawer-leave-to {
+  transform: translateX(-100%);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ЕДИНАЯ ТАВЕРНАЯ UI-СИСТЕМА (День 14)
+   Общие поверхности, таблички и кнопки, чтобы главная страница,
+   карта испытаний и экран квиза выглядели как одна таверна.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Сцена главной страницы: фон закреплён к вьюпорту, поэтому остаётся
+   бесшовным при прокрутке, а виньетка не растягивается на всю длину страницы.
+   Главный экран — «тёмный остров»: таверна не зависит от светлой темы,
+   поэтому переменные темы переопределены локально для всего поддерева. */
+.home-tavern-scene {
+  position: relative;
+  isolation: isolate;
+  background-color: #0a0503;
+
+  --bg-app: #090502;
+  --bg-surface: #17100b;
+  --bg-surface-elevated: #241912;
+  --bg-navbar: rgba(18, 12, 8, 0.88);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: #3b281a;
+  --border-gold: #b45309;
+  --accent-gold: #f59e0b;
+  --accent-glow: rgba(245, 158, 11, 0.2);
+  --shadow-card: 0 20px 35px -10px rgba(0, 0, 0, 0.85), 0 0 15px rgba(0, 0, 0, 0.6);
+  --drawer-bg: #130d08;
+
+  color: var(--text-main);
+}
+
+.home-tavern-scene::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-color: #0a0503;
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(245, 158, 11, 0.22) 0%, transparent 58%),
+    linear-gradient(180deg, rgba(6, 3, 2, 0.5) 0%, rgba(5, 3, 2, 0.78) 46%, rgba(3, 2, 1, 0.95) 100%),
+    url('/tavern_bg.jpg');
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
+
+.home-tavern-scene::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 8%, rgba(251, 191, 36, 0.08) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, transparent 42%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+/* Таверная панель: тёмное дерево с латунной окантовкой и внутренним волоском */
+.tavern-panel {
+  position: relative;
+  border-radius: 1.5rem;
+  border: 1px solid var(--tavern-line);
+  background:
+    linear-gradient(180deg, rgba(36, 22, 12, 0.94) 0%, rgba(16, 9, 5, 0.97) 100%);
+  box-shadow:
+    0 26px 60px -22px rgba(0, 0, 0, 0.92),
+    0 0 30px -18px rgba(245, 158, 11, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tavern-panel::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: calc(1.5rem - 4px);
+  border: 1px solid rgba(245, 158, 11, 0.14);
+  pointer-events: none;
+}
+
+:root[data-theme='light'] .tavern-panel {
+  border-color: rgba(180, 83, 9, 0.35);
+  background:
+    linear-gradient(180deg, rgba(255, 252, 245, 0.96) 0%, rgba(246, 236, 216, 0.97) 100%);
+  box-shadow:
+    0 18px 40px -18px rgba(90, 60, 20, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Заголовок-табличка с гравировкой */
+.tavern-plaque-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(253, 230, 138, 0.85);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9), 0 0 18px rgba(245, 158, 11, 0.25);
+}
+
+:root[data-theme='light'] .tavern-plaque-title {
+  color: #92400e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.tavern-plaque-title .plaque-line {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.45), transparent);
+}
+
+/* Золотая кнопка действия */
+.tavern-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 236, 170, 0.55);
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 52%, #b45309 100%);
+  color: #2a1403;
+  font-family: 'Cinzel', serif;
+  font-weight: 900;
+  box-shadow:
+    0 12px 26px -10px rgba(245, 158, 11, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 0 rgba(120, 53, 15, 0.5);
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tavern-btn-gold:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow:
+    0 18px 32px -10px rgba(245, 158, 11, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.tavern-btn-gold:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.tavern-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(180, 83, 9, 0.55);
+  background: rgba(20, 11, 5, 0.55);
+  color: rgba(253, 230, 138, 0.9);
+  font-weight: 700;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.tavern-btn-ghost:hover {
+  border-color: rgba(251, 191, 36, 0.8);
+  background: rgba(120, 53, 15, 0.35);
+  color: #fef3c7;
+}
+
+.tavern-btn-ghost:active {
+  transform: scale(0.98);
+}
+
+/* Декоративная внутренняя рамка для карточек */
+.tavern-frame {
+  position: relative;
+  border-radius: 1.15rem;
+  border: 1px solid rgba(180, 83, 9, 0.5);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, rgba(40, 24, 13, 0.9), rgba(18, 10, 5, 0.95));
+}
+
+.tavern-frame::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: calc(1.15rem - 3px);
+  border: 1px solid rgba(245, 158, 11, 0.16);
+  pointer-events: none;
+}
+
+/* Мелкая рунная точка-маркер */
+.tavern-rune-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 60%, #92400e);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+}
+
+/* Тёплое свечение под курсором для интерактивных поверхностей */
+.tavern-hover-glow {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.tavern-hover-glow:hover {
+  border-color: rgba(251, 191, 36, 0.7);
+  box-shadow:
+    0 18px 40px -18px rgba(0, 0, 0, 0.9),
+    0 0 26px -10px rgba(245, 158, 11, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tavern-hover-glow,
+  .tavern-btn-gold,
+  .tavern-btn-ghost {
+    transition: none;
+  }
+}
