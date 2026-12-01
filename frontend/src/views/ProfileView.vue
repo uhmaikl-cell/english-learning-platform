@@ -99,7 +99,7 @@
             </div>
           </div>
           <p class="mt-4 text-xs text-amber-200/60 leading-relaxed">
-            Успешно пройденные узлы дорожки обучения уровней A1, A2 и B1.
+            Успешно пройденные узлы дорожки обучения уровней A1–C2.
           </p>
         </div>
 
@@ -209,8 +209,8 @@ const profile = ref({
 })
 
 const achievements = ref([])
-const completedLessonsCount = ref(8)
-const averageAccuracy = ref(94)
+const completedLessonsCount = ref(0)
+const averageAccuracy = ref(100)
 const activeTooltipId = ref(null)
 
 const userLevelBadge = computed(() => {
@@ -273,6 +273,12 @@ async function loadProfileData() {
 
     if (profRes?.data) {
       profile.value = profRes.data
+      if (typeof profRes.data.completed_lessons_count === 'number') {
+        completedLessonsCount.value = profRes.data.completed_lessons_count
+      }
+      if (typeof profRes.data.average_accuracy === 'number') {
+        averageAccuracy.value = profRes.data.average_accuracy
+      }
     } else if (authStore.user) {
       profile.value = {
         email: authStore.user.email,

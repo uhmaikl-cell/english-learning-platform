@@ -72,15 +72,15 @@
             <span>Профиль</span>
           </router-link>
 
-          <router-link
+          <button
             v-if="authStore.isTeacher"
-            to="/teacher"
-            class="px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition flex items-center gap-1.5 text-purple-400 border border-purple-500/30 hover:bg-purple-950/30"
-            :class="$route.path === '/teacher' ? 'bg-purple-900/30 text-purple-300 border-purple-400' : ''"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition flex items-center gap-1.5 text-purple-300 border border-purple-500/45 bg-purple-950/40 hover:bg-purple-900/50"
+            @click="teacherDrawerOpen = true"
           >
             <span>🧙‍♂️</span>
-            <span>Мастерская</span>
-          </router-link>
+            <span>Меню наставника</span>
+          </button>
         </nav>
       </div>
 
@@ -158,13 +158,16 @@
         </router-link>
       </div>
     </div>
+    <TeacherQuickDrawer :open="teacherDrawerOpen" @close="teacherDrawerOpen = false" />
   </header>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import ThemeToggle from '../common/ThemeToggle.vue'
+import TeacherQuickDrawer from '../teacher/TeacherQuickDrawer.vue'
 
 defineProps({
   lives: { type: Number, default: 5 },
@@ -177,6 +180,7 @@ defineEmits(['toggle-drawer'])
 
 const router = useRouter()
 const authStore = useAuthStore()
+const teacherDrawerOpen = ref(false)
 
 function handleLogout() {
   authStore.logout()

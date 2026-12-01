@@ -1,17 +1,15 @@
 <template>
-  <!-- C:\Users\uhmai\OneDrive\Desktop\misha_practice\frontend\src\components\quiz\FeedbackBottomSheet.vue -->
   <footer
-    class="feedback-sheet fixed inset-x-0 bottom-0 z-40 border-t px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-[2px] transition-colors duration-300 sm:px-6 sm:pb-4 sm:pt-4"
+    class="feedback-sheet fixed inset-x-0 bottom-0 z-40 border-t px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md transition-colors duration-300 sm:px-6 sm:pb-4 sm:pt-4"
     :class="sheetClass"
     :data-state="state"
     role="status"
     aria-live="polite"
   >
-    <!-- Ручка листа: подсказывает, что панель прижата к низу экрана -->
     <div class="sheet-grip mx-auto mb-2 h-1 w-10 rounded-full bg-amber-500/25 sm:hidden" aria-hidden="true"></div>
 
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <div class="flex min-w-0 items-start gap-2.5 sm:items-center sm:gap-3">
+      <div class="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-3">
         <div
           :key="state"
           class="sheet-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-lg shadow-[inset_0_1px_0_rgba(255,255,255,.08)] sm:h-11 sm:w-11 sm:text-xl"
@@ -27,28 +25,39 @@
               {{ displayTitle }}
             </p>
             <span
-              v-if="state === 'correct' && xp > 0"
-              class="rounded-full border border-emerald-300/35 bg-emerald-500/20 px-2 py-0.5 text-[9px] font-black tabular-nums text-emerald-200"
+              v-if="(state === 'correct' || state === 'almost') && xp > 0"
+              class="rounded-full border border-emerald-300/40 bg-emerald-500/20 px-2 py-0.5 text-[9px] font-black tabular-nums text-emerald-200"
             >
               +{{ xp }} XP
             </span>
           </div>
-          <p class="mt-0.5 break-words text-[10px] leading-snug text-amber-100/55 [overflow-wrap:anywhere] sm:text-xs">
+
+          <p class="mt-0.5 break-words text-[10px] leading-snug text-amber-100/70 [overflow-wrap:anywhere] sm:text-xs">
             {{ displayText }}
           </p>
+
           <p
-            v-if="state === 'wrong' && correctAnswer"
-            class="mt-1 break-words rounded-lg border border-red-400/20 bg-black/25 px-2 py-1 text-[10px] leading-snug text-red-100/80 [overflow-wrap:anywhere] sm:text-[11px]"
+            v-if="(state === 'wrong' || state === 'almost') && correctAnswer"
+            class="mt-1 break-words rounded-lg border border-amber-500/25 bg-black/30 px-2.5 py-1 text-[10px] leading-snug text-amber-100/90 [overflow-wrap:anywhere] sm:text-[11px]"
           >
-            <span class="font-bold text-red-200/90">Эталон:</span> «{{ correctAnswer }}»
+            <span class="font-bold text-amber-300">Эталон:</span> «{{ correctAnswer }}»
           </p>
 
-          <!-- Быстрая кнопка «В словарь» прямо на экране обратной связи (День 19) -->
-          <div v-if="(state === 'correct' || state === 'wrong') && (correctAnswer || wordToSave)" class="mt-2">
+          <!-- Кнопка «В словарь» в 1 клик + Кнопка «Теория» -->
+          <div class="mt-2 flex flex-wrap items-center gap-2">
             <AddToDictionaryBtn
+              v-if="(state === 'correct' || state === 'almost' || state === 'wrong') && (correctAnswer || wordToSave)"
               :word="wordToSave || correctAnswer"
               :translation="translationToSave || displayText"
             />
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-950/60 px-2.5 py-1.5 text-[10px] font-bold text-sky-200 transition hover:border-sky-300 hover:bg-sky-900/60 active:scale-95"
+              @click="$emit('open-grammar')"
+            >
+              <span>📖</span>
+              <span>Справка / Теория</span>
+            </button>
           </div>
         </div>
       </div>
@@ -74,7 +83,7 @@ import { computed, ref } from 'vue'
 import AddToDictionaryBtn from '../common/AddToDictionaryBtn.vue'
 
 const props = defineProps({
-  state: { type: String, default: 'idle' },
+  state: { type: String, default: 'idle' }, // idle | checking | correct | almost | wrong | network
   title: { type: String, default: '' },
   text: { type: String, default: '' },
   actionLabel: { type: String, default: 'Проверить ответ' },
@@ -87,7 +96,7 @@ const props = defineProps({
   translationToSave: { type: String, default: '' }
 })
 
-defineEmits(['action'])
+defineEmits(['action', 'open-grammar'])
 
 const actionButton = ref(null)
 
@@ -95,6 +104,7 @@ const icon = computed(() => {
   const map = {
     checking: '⏳',
     correct: '🎉',
+    almost: '😉',
     wrong: '❌',
     network: '📡',
     idle: '⚜'
@@ -105,11 +115,12 @@ const icon = computed(() => {
 const displayTitle = computed(() => {
   if (props.title) return props.title
   const map = {
-    checking: 'Трактирщик проверяет карту...',
+    checking: 'Гримток проверяет ответ...',
     correct: 'Верно! Заклинание сработало',
+    almost: 'Почти верно! Мелкая опечатка',
     wrong: 'Ошибка! Потеряно сердце',
     network: 'Связь с гильдией прервана',
-    idle: 'Готовы открыть карту?'
+    idle: 'Готовы дать ответ?'
   }
   return map[props.state] || map.idle
 })
@@ -117,11 +128,12 @@ const displayTitle = computed(() => {
 const displayText = computed(() => {
   if (props.text) return props.text
   const map = {
-    checking: 'Секунда, сверяем ответ с древними свитками.',
+    checking: 'Секунда, сверяем ответ с базой знаний.',
     correct: 'Отличная работа. Можно двигаться дальше.',
-    wrong: 'Попробуйте ещё раз — правильный ответ останется в памяти.',
+    almost: 'Жизнь сохранена! Запомните точное написание.',
+    wrong: 'Посмотрите объяснение трактирщика и попробуйте снова.',
     network: 'Проверьте соединение и повторите попытку: жизнь не списана.',
-    idle: 'Выберите ответ и нажмите «Проверить».'
+    idle: 'Выберите или введите ответ и нажмите «Проверить».'
   }
   return map[props.state] || map.idle
 })
@@ -129,22 +141,25 @@ const displayText = computed(() => {
 const sheetClass = computed(() => {
   switch (props.state) {
     case 'checking':
-      return 'border-amber-500/40 bg-[linear-gradient(180deg,rgba(45,26,10,.97),rgba(16,9,4,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.7),0_-4px_24px_-12px_rgba(245,158,11,.35)]'
+      return 'border-amber-500/40 bg-[linear-gradient(180deg,rgba(45,26,10,.97),rgba(16,9,4,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.7)]'
     case 'network':
       return 'border-sky-500/40 bg-[linear-gradient(180deg,rgba(8,47,73,.94),rgba(4,20,32,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.7)]'
     case 'correct':
-      return 'border-emerald-400/45 bg-[linear-gradient(180deg,rgba(6,78,59,.9),rgba(3,32,25,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.7),0_-4px_24px_-10px_rgba(16,185,129,.4)]'
+      return 'border-emerald-400/50 bg-[linear-gradient(180deg,rgba(6,78,59,.92),rgba(3,32,25,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.7),0_-4px_24px_-10px_rgba(16,185,129,.45)]'
+    case 'almost':
+      return 'border-amber-400/55 bg-[linear-gradient(180deg,rgba(120,53,15,.9),rgba(45,22,5,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.7),0_-4px_24px_-10px_rgba(245,158,11,.4)]'
     case 'wrong':
-      return 'border-red-400/45 bg-[linear-gradient(180deg,rgba(127,29,29,.78),rgba(45,8,8,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.7),0_-4px_24px_-10px_rgba(239,68,68,.35)]'
+      return 'border-red-400/45 bg-[linear-gradient(180deg,rgba(127,29,29,.82),rgba(45,8,8,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.7),0_-4px_24px_-10px_rgba(239,68,68,.35)]'
     default:
-      return 'border-amber-700/35 bg-[linear-gradient(180deg,rgba(18,11,6,.97),rgba(8,5,3,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.65)]'
+      return 'border-amber-700/40 bg-[linear-gradient(180deg,rgba(20,12,6,.97),rgba(8,5,3,.99))] shadow-[0_-16px_40px_rgba(0,0,0,.65)]'
   }
 })
 
 const iconClass = computed(() => {
   switch (props.state) {
     case 'checking':
-      return 'border-amber-500/40 bg-amber-950/55 text-amber-300'
+    case 'almost':
+      return 'border-amber-400/50 bg-amber-950/60 text-amber-300'
     case 'network':
       return 'border-sky-500/40 bg-sky-950/55 text-sky-300'
     case 'correct':
@@ -159,9 +174,11 @@ const iconClass = computed(() => {
 const buttonClass = computed(() => {
   switch (props.state) {
     case 'network':
-      return 'border-sky-400/60 bg-sky-500/20 text-sky-100 shadow-[0_8px_24px_-12px_rgba(14,165,233,.5)] hover:bg-sky-500/30'
+      return 'border-sky-400/60 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30'
     case 'correct':
       return 'border-emerald-300/60 bg-[linear-gradient(180deg,#34d399_0%,#059669_58%,#064e3b_100%)] text-emerald-950 shadow-[0_8px_24px_-10px_rgba(16,185,129,.6)] hover:brightness-110'
+    case 'almost':
+      return 'border-amber-300/70 bg-[linear-gradient(180deg,#fde047_0%,#d97706_58%,#92400e_100%)] text-amber-950 shadow-[0_8px_24px_-10px_rgba(245,158,11,.6)] hover:brightness-110'
     case 'wrong':
       return 'border-red-300/60 bg-[linear-gradient(180deg,#dc2626_0%,#991b1b_58%,#581111_100%)] text-red-50 shadow-[0_8px_24px_-10px_rgba(239,68,68,.55)] hover:brightness-110'
     default:
@@ -178,34 +195,18 @@ defineExpose({ focusAction })
 
 <style scoped>
 .feedback-sheet {
-  animation: sheet-rise 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sheet-rise 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-
 @keyframes sheet-rise {
-  from {
-    transform: translateY(14px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
-
 .sheet-icon {
-  animation: icon-pop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: icon-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-
 @keyframes icon-pop {
   0% { transform: scale(0.82); }
   60% { transform: scale(1.06); }
   100% { transform: scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .feedback-sheet,
-  .sheet-icon {
-    animation: none !important;
-  }
 }
 </style>

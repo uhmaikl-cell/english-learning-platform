@@ -87,26 +87,24 @@
         </p>
       </div>
 
-      <!-- Выбор роли (для стенда/тестирования RBAC: Студент / Преподаватель) -->
-      <div>
-        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-300 dark:text-amber-400 mb-1.5">
-          Роль в Гильдии
-        </label>
+      <!-- Быстрый вход для демонстрации (Студент / Учитель) -->
+      <div class="pt-2">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400/70 mb-2">
+          Быстрый вход (учебный стенд):
+        </p>
         <div class="grid grid-cols-2 gap-2">
           <button
             type="button"
-            class="py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition"
-            :class="form.role === 'student' ? 'bg-amber-600/30 border-amber-500 text-amber-300 shadow' : 'border-zinc-700/60 bg-black/20 text-zinc-400 hover:border-zinc-500'"
-            @click="form.role = 'student'"
+            class="py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 border-amber-600/35 bg-amber-950/30 text-amber-200 hover:border-amber-400 hover:bg-amber-900/40 transition"
+            @click="fillDemo('student@mkp.by', 'student123')"
           >
             <span>🎒</span>
             <span>Студент</span>
           </button>
           <button
             type="button"
-            class="py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition"
-            :class="form.role === 'teacher' ? 'bg-amber-600/30 border-amber-500 text-amber-300 shadow' : 'border-zinc-700/60 bg-black/20 text-zinc-400 hover:border-zinc-500'"
-            @click="form.role = 'teacher'"
+            class="py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 border-purple-500/40 bg-purple-950/30 text-purple-200 hover:border-purple-400 hover:bg-purple-900/40 transition"
+            @click="fillDemo('teacher@mkp.by', 'teacher123')"
           >
             <span>🧙‍♂️</span>
             <span>Учитель</span>
@@ -199,12 +197,19 @@ function validateForm() {
   return isValid
 }
 
+function fillDemo(email, password) {
+  form.email = email
+  form.password = password
+  clearFieldError('email')
+  clearFieldError('password')
+}
+
 // ── Обработчик отправки формы ────────────────────────────────────────
 async function handleLoginSubmit() {
   if (!validateForm()) return
 
   try {
-    const result = await authStore.login(form.email, form.password, form.role)
+    const result = await authStore.login(form.email, form.password)
     emit('success', result.user)
   } catch (err) {
     apiError.value = err.message || 'Ошибка проверки подлинности (HTTP 401). Проверьте введенные данные.'

@@ -14,7 +14,7 @@
     <!-- Карты разложены на стойке; на узких экранах — аккуратный свайп -->
     <div
       ref="rowRef"
-      class="level-deck-row scrollbar-none -mx-1 flex snap-x snap-mandatory items-end gap-2 overflow-x-auto px-1 pb-3 pt-2 sm:gap-2.5"
+      class="level-deck-row scrollbar-none -mx-1 flex snap-x snap-mandatory items-end gap-2 overflow-x-auto overflow-y-hidden px-1 pb-3 pt-4 sm:gap-2.5"
     >
       <LevelCard
         v-for="(lvl, index) in levels"

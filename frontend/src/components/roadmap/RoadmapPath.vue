@@ -130,12 +130,20 @@
 
             <div class="mt-5 grid grid-cols-2 gap-2 rounded-xl border border-amber-700/30 bg-black/25 p-3 text-[11px]">
               <div>
-                <span class="block text-[9px] uppercase tracking-wider text-amber-100/35">Формат заданий</span>
-                <span class="font-bold text-amber-200">4 типа упражнений</span>
+                <span class="block text-[9px] uppercase tracking-wider text-amber-100/35">Формат этапа</span>
+                <span class="font-bold text-amber-200">
+                  {{
+                    activeSessionLesson.node_type === 'boss_node'
+                      ? '⚔️ Босс-файт (3 раунда)'
+                      : activeSessionLesson.node_type === 'comic_node'
+                        ? '📖 Сюжетный комикс'
+                        : `${activeSessionLesson.questions_count || 9} заданий (6 типов)`
+                  }}
+                </span>
               </div>
               <div>
                 <span class="block text-[9px] uppercase tracking-wider text-amber-100/35">Награда опыта</span>
-                <span class="font-bold text-emerald-300">+{{ activeSessionLesson.xp || 100 }} XP</span>
+                <span class="font-bold text-emerald-300">+{{ activeSessionLesson.xp_reward || activeSessionLesson.xp || 100 }} XP</span>
               </div>
             </div>
 
@@ -193,7 +201,7 @@ const activeSessionLesson = ref(null)
 
 const isPlayable = computed(() => {
   const type = activeSessionLesson.value?.node_type
-  return !type || type === 'lesson'
+  return !type || ['lesson', 'comic_node', 'boss_node'].includes(type)
 })
 
 function handleNodeClick(node) {

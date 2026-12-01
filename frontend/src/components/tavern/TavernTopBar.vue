@@ -26,8 +26,20 @@
         </span>
       </router-link>
 
+      <!-- Правый блок: Кнопка меню преподавателя (RBAC) + Аккаунт -->
+      <div class="pointer-events-auto flex items-center gap-2 sm:gap-3">
+        <button
+          v-if="authStore.isTeacher"
+          type="button"
+          class="flex items-center gap-1.5 rounded-full border border-purple-400/55 bg-purple-950/75 px-3 py-1.5 text-[11px] font-black text-purple-200 shadow-[0_0_18px_rgba(168,85,247,0.35)] backdrop-blur-md transition hover:border-purple-300 hover:bg-purple-900/80 active:scale-95 sm:px-3.5 sm:text-xs"
+          @click="teacherDrawerOpen = true"
+        >
+          <span>🧙‍♂️</span>
+          <span class="hidden min-[440px]:inline">Меню наставника</span>
+        </button>
+
       <!-- Аккаунт -->
-      <div ref="accountRef" class="pointer-events-auto relative">
+      <div ref="accountRef" class="relative">
         <button
           type="button"
           class="account-pill group flex max-w-[190px] items-center gap-2 rounded-full border border-amber-500/30 bg-black/45 py-1 pl-1 pr-2.5 backdrop-blur-md transition hover:border-amber-300/60 hover:bg-black/60 active:scale-[0.98] sm:max-w-none sm:gap-2.5 sm:pr-3"
@@ -96,7 +108,10 @@
           </div>
         </Transition>
       </div>
+      </div>
     </div>
+
+    <TeacherQuickDrawer :open="teacherDrawerOpen" @close="teacherDrawerOpen = false" />
   </header>
 </template>
 
@@ -107,6 +122,7 @@ import { useAuthStore } from '../../stores/auth'
 import { usePlayerStore } from '../../stores/player'
 import { useUiStore } from '../../stores/ui'
 import ThemeToggle from '../common/ThemeToggle.vue'
+import TeacherQuickDrawer from '../teacher/TeacherQuickDrawer.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -115,6 +131,7 @@ const uiStore = useUiStore()
 
 const accountRef = ref(null)
 const menuOpen = ref(false)
+const teacherDrawerOpen = ref(false)
 
 const menuLinks = computed(() => {
   const links = [

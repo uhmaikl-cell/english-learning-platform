@@ -7,7 +7,7 @@
         <span>Каталог уровней</span>
       </span>
       <span class="level-section-meta hidden text-[9px] font-bold uppercase tracking-[0.16em] text-amber-500/60 sm:inline">
-        CEFR · A1–C1
+        CEFR · A1–C2
       </span>
     </div>
 

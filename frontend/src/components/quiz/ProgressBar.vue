@@ -38,6 +38,13 @@
 
           <div class="flex items-center gap-1.5">
             <span
+              v-if="combo >= 2"
+              class="flex items-center gap-1 rounded-full border border-amber-300/60 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.35)] animate-pulse"
+              title="Серия верных ответов подряд"
+            >
+              🔥 x{{ combo >= 4 ? '2.0' : '1.5' }}
+            </span>
+            <span
               v-if="xp > 0"
               class="hidden items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-950/45 px-2 py-0.5 text-[10px] font-black text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] min-[360px]:flex"
             >
@@ -133,6 +140,7 @@ const props = defineProps({
   maxLives: { type: Number, default: 5 },
   xp: { type: Number, default: 0 },
   streak: { type: Number, default: 0 },
+  combo: { type: Number, default: 0 },
   errors: { type: Number, default: 0 }
 })
 

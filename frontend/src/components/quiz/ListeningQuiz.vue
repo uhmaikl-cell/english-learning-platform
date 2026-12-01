@@ -1,87 +1,99 @@
 <template>
   <div class="listening-quiz-container w-full">
-    <!-- Фокусная крупная карточка аудирования (на ~50% экрана) -->
     <div
-      class="listening-card relative flex min-h-[46vh] sm:min-h-[50vh] flex-col justify-between overflow-hidden rounded-3xl border border-amber-500/40 bg-[linear-gradient(180deg,rgba(40,24,13,0.96)_0%,rgba(22,13,7,0.98)_60%,rgba(12,7,4,0.99)_100%)] p-6 sm:p-8 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.9),0_0_35px_-10px_rgba(245,158,11,0.25),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-300"
+      class="listening-card relative flex min-h-[38vh] flex-col justify-between overflow-hidden rounded-2xl border border-amber-500/35 bg-[linear-gradient(180deg,rgba(32,19,10,0.92)_0%,rgba(16,9,5,0.97)_100%)] p-4 sm:p-6 shadow-[inset_0_2px_18px_rgba(0,0,0,0.65)] transition-all duration-300"
     >
-      <!-- Фоновый декоративный паттерн звуковых волн -->
-      <div class="pointer-events-none absolute inset-0 opacity-10" aria-hidden="true">
-        <div class="absolute -right-16 -top-16 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl"></div>
-        <div class="absolute -bottom-16 -left-16 h-72 w-72 rounded-full bg-amber-700/20 blur-3xl"></div>
-      </div>
-
-      <!-- Верхняя часть: Шапка задания и элементы управления аудио -->
+      <!-- Верхняя часть: Плеер с Play/Pause, Повтором и Скоростью 1.0x / 0.75x -->
       <div class="relative z-10">
-        <div class="mb-4 flex items-center justify-between gap-3">
-          <div class="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-950/60 px-3 py-1 text-xs font-black uppercase tracking-wider text-amber-300">
-            <span class="text-sm">🎧</span>
-            <span>Аудирование</span>
-          </div>
-          <AddToDictionaryBtn
-            v-if="question?.correct_answer"
-            :word="question.correct_answer"
-            :translation="question.prompt || 'Фраза из аудирования'"
-          />
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-950/65 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
+            <span>🎧</span>
+            <span>{{ isComprehension ? 'Аудирование на понимание' : 'Диктант со слуха' }}</span>
+          </span>
+          <span v-if="voiceLabel" class="text-[10px] font-semibold text-amber-200/45">
+            🎙️ {{ voiceLabel }}
+          </span>
         </div>
 
-        <h2 class="font-['Cinzel',serif] text-lg font-black text-amber-100 sm:text-2xl drop-shadow">
-          {{ question?.prompt || 'Прослушайте аудиозапись и введите услышанную фразу:' }}
-        </h2>
-
         <!-- Визуализатор воспроизведения и пульт плеера -->
-        <div class="mt-6 flex flex-col items-center justify-center gap-4 rounded-2xl border border-amber-800/40 bg-black/35 p-5 sm:p-6 backdrop-blur-sm">
-          <!-- Анимированная звуковая волна при воспроизведении -->
-          <div class="flex items-center justify-center gap-1.5 h-12" aria-hidden="true">
+        <div class="flex flex-col items-center justify-center gap-4 rounded-2xl border border-amber-800/45 bg-black/40 p-4 sm:p-5">
+          <div class="flex h-10 items-center justify-center gap-1.5" aria-hidden="true">
             <span
-              v-for="bar in 9"
+              v-for="bar in 11"
               :key="bar"
               class="w-1.5 rounded-full bg-gradient-to-t from-amber-600 to-amber-300 transition-all duration-200"
-              :class="isPlaying ? 'animate-audio-bar' : 'h-3 opacity-40'"
-              :style="{ animationDelay: `${bar * 120}ms`, height: isPlaying ? undefined : '12px' }"
+              :class="isPlaying ? 'animate-audio-bar' : 'h-2.5 opacity-35'"
+              :style="{ animationDelay: `${bar * 95}ms`, height: isPlaying ? undefined : '10px' }"
             ></span>
           </div>
 
-          <!-- Скрытый HTML5 Audio элемент -->
           <audio
             ref="audioRef"
-            :src="audioSource"
+            :src="resolvedAudioUrl"
             preload="auto"
             @play="isPlaying = true"
             @pause="isPlaying = false"
             @ended="isPlaying = false"
+            @error="handleAudioError"
           ></audio>
 
-          <!-- Кнопки управления скоростью и повтором -->
-          <div class="flex w-full flex-wrap items-center justify-center gap-3">
+          <div class="flex w-full flex-wrap items-center justify-center gap-2.5">
+            <!-- Play / Pause -->
             <button
               type="button"
-              class="flex min-h-[46px] flex-1 min-w-[140px] items-center justify-center gap-2 rounded-xl border border-amber-400/50 bg-amber-500/20 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.2)] transition-all duration-200 hover:bg-amber-500/30 hover:scale-[1.02] active:scale-95"
-              @click="playAudio(1.0)"
+              class="flex min-h-[44px] flex-1 min-w-[130px] items-center justify-center gap-2 rounded-xl border border-amber-400/60 bg-gradient-to-r from-amber-600 to-amber-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-amber-950 shadow-[0_0_16px_rgba(245,158,11,0.3)] transition hover:brightness-110 active:scale-95"
+              @click="togglePlayPause"
             >
-              <span class="text-base">🔊</span>
-              <span>Повтор (1.0×)</span>
+              <span class="text-sm">{{ isPlaying ? '⏸️' : '▶️' }}</span>
+              <span>{{ isPlaying ? 'Пауза' : 'Слушать' }}</span>
             </button>
 
+            <!-- Повтор -->
             <button
               type="button"
-              class="flex min-h-[46px] flex-1 min-w-[140px] items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-95"
-              :class="[
+              class="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-600/50 bg-amber-950/60 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:border-amber-400 hover:bg-amber-900/50 active:scale-95"
+              title="Повторить с начала"
+              @click="playAudio(playbackRate)"
+            >
+              <span>↻</span>
+              <span>Повтор</span>
+            </button>
+
+            <!-- Переключатель скорости 1.0x / 0.75x -->
+            <button
+              type="button"
+              class="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-black transition active:scale-95"
+              :class="
                 playbackRate === 0.75
-                  ? 'border-amber-400 bg-amber-400/25 text-amber-100 shadow-[0_0_15px_rgba(251,191,36,0.3)]'
-                  : 'border-amber-700/50 bg-amber-950/40 text-amber-200/80 hover:border-amber-400/60 hover:text-amber-100'
-              ]"
+                  ? 'border-amber-300 bg-amber-400/25 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.3)]'
+                  : 'border-amber-700/50 bg-black/40 text-amber-200/75 hover:border-amber-400/60'
+              "
               @click="toggleSlowPlayback"
             >
-              <span class="text-base">🐢</span>
-              <span>Медленно (0.75×)</span>
+              <span>🐢</span>
+              <span>{{ playbackRate === 0.75 ? '0.75× (Медленно)' : '1.0×' }}</span>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Средняя/Нижняя часть: Поле ввода ответа с поддержкой клавиатур мобильных ОС -->
-      <div class="relative z-10 mt-6 space-y-4">
-        <div class="relative">
+      <!-- Нижняя часть: Либо выбор ответа (comprehension), либо ввод текста (dictation) -->
+      <div class="relative z-10 mt-5 space-y-3">
+        <!-- Режим понимания на слух -->
+        <div v-if="isComprehension">
+          <QuizChoice
+            :options="choicesList"
+            :model-value="userAnswer"
+            :disabled="disabled || isChecking"
+            :status="choiceStatus"
+            :correct-answer="feedback?.correct_answer || ''"
+            layout="single"
+            @update:model-value="onSelectChoice"
+          />
+        </div>
+
+        <!-- Режим диктанта (ввод текста) -->
+        <div v-else class="relative">
           <input
             ref="inputRef"
             v-model="userAnswer"
@@ -91,78 +103,54 @@
             autocorrect="off"
             autocapitalize="none"
             spellcheck="false"
-            class="w-full rounded-2xl border-2 border-amber-700/60 bg-black/50 px-5 py-4 text-base sm:text-lg font-bold text-amber-50 placeholder-amber-200/30 outline-none transition-all duration-300 focus:border-amber-400 focus:shadow-[0_0_25px_rgba(245,158,11,0.35)] disabled:opacity-60"
-            :placeholder="placeholderText"
-            :disabled="isChecked || isChecking"
+            class="w-full rounded-2xl border-2 border-amber-700/60 bg-black/50 px-4 py-3.5 pr-10 text-sm sm:text-base font-bold text-amber-50 placeholder-amber-200/30 outline-none transition focus:border-amber-400 focus:shadow-[0_0_22px_rgba(245,158,11,0.3)] disabled:opacity-65"
+            placeholder="Введите услышанное предложение на английском..."
+            :disabled="disabled || isChecking"
+            @input="onTextInput"
             @keyup.enter="handleEnterKey"
           />
           <button
-            v-if="userAnswer && !isChecked"
+            v-if="userAnswer && !disabled"
             type="button"
-            class="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-xs text-amber-400/60 hover:text-amber-200"
+            class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-xs text-amber-400/60 hover:text-amber-200"
             aria-label="Очистить поле"
-            @click="userAnswer = ''"
+            @click="clearInput"
           >
             ✕
           </button>
         </div>
 
-        <!-- Плашка обратной связи с мягким допуском опечатки «Почти верно» -->
-        <Transition name="fade">
-          <div
-            v-if="isChecked && feedback"
-            class="feedback-banner rounded-2xl border p-4 backdrop-blur-md transition-all duration-300"
-            :class="[
-              feedback.is_almost_correct
-                ? 'border-amber-400/60 bg-amber-900/40 text-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.25)]'
-                : feedback.is_correct
-                  ? 'border-emerald-500/60 bg-emerald-950/60 text-emerald-100 shadow-[0_0_20px_rgba(16,185,129,0.25)]'
-                  : 'border-red-500/60 bg-red-950/60 text-red-100 shadow-[0_0_20px_rgba(239,68,68,0.25)]'
-            ]"
-          >
-            <div class="flex items-start gap-3">
-              <span class="text-2xl" aria-hidden="true">
-                {{ feedback.is_almost_correct ? '⚡' : feedback.is_correct ? '✓' : '✕' }}
-              </span>
-              <div class="flex-1">
-                <div class="flex items-center gap-2">
-                  <h4 class="font-['Cinzel',serif] text-sm font-black uppercase tracking-wider">
-                    {{ feedback.is_almost_correct ? 'Почти верно! (Допущена опечатка)' : feedback.is_correct ? 'Идеально верно!' : 'Ошибка!' }}
-                  </h4>
-                  <span
-                    v-if="feedback.is_correct || feedback.is_almost_correct"
-                    class="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black text-emerald-300"
-                  >
-                    +{{ feedback.earned_xp || 15 }} XP
-                  </span>
-                </div>
-                <p class="mt-1 text-xs leading-relaxed opacity-90">{{ feedback.message }}</p>
-                <p v-if="feedback.correct_answer && !feedback.is_correct" class="mt-2 text-xs font-semibold text-amber-200">
-                  <span class="opacity-75">Эталон:</span> «{{ feedback.correct_answer }}»
-                </p>
-              </div>
-            </div>
+        <!-- Подсветка опечаток / перевод после проверки -->
+        <div
+          v-if="feedback && feedback.typo_details?.length"
+          class="rounded-xl border border-amber-400/40 bg-amber-950/45 px-3.5 py-2.5 text-xs text-amber-100"
+        >
+          <p class="font-bold text-amber-300 mb-1">Разбор опечаток:</p>
+          <div class="flex flex-wrap gap-2">
+            <span
+              v-for="(t, i) in feedback.typo_details"
+              :key="i"
+              class="rounded-lg border border-amber-500/35 bg-black/40 px-2 py-0.5 text-[11px]"
+            >
+              <span v-if="t.actual" class="text-red-300 line-through mr-1">{{ t.actual }}</span>
+              <span v-if="t.expected" class="text-emerald-300 font-bold">→ {{ t.expected }}</span>
+            </span>
           </div>
-        </Transition>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import axios from '../../api/axios'
-import AddToDictionaryBtn from '../common/AddToDictionaryBtn.vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import apiClient from '../../api/axios'
+import QuizChoice from './QuizChoice.vue'
 
 const props = defineProps({
-  question: {
-    type: Object,
-    required: true
-  },
-  disabled: {
-    type: Boolean,
-    default: false
-  }
+  question: { type: Object, required: true },
+  disabled: { type: Boolean, default: false },
+  preview: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['check', 'answer-change'])
@@ -171,48 +159,64 @@ const userAnswer = ref('')
 const isPlaying = ref(false)
 const playbackRate = ref(1.0)
 const isChecking = ref(false)
-const isChecked = ref(false)
 const feedback = ref(null)
+const audioLoadFailed = ref(false)
 
 const audioRef = ref(null)
 const inputRef = ref(null)
 
-const placeholderText = computed(() => {
-  return 'Введите услышанное предложение по-английски...'
+const optionsObj = computed(() => {
+  const opts = props.question?.options
+  return opts && typeof opts === 'object' && !Array.isArray(opts) ? opts : {}
 })
 
-// Источник аудиофайла: статический эндпоинт бэкенда либо синтез речи
-const audioSource = computed(() => {
-  if (props.question?.audio_url) {
-    return props.question.audio_url
+const choicesList = computed(() => {
+  if (Array.isArray(optionsObj.value.choices)) {
+    return optionsObj.value.choices.map(String)
   }
-  return `/static/audio/sample_greeting.mp3`
+  return []
 })
 
-function playAudio(rate = 1.0) {
-  playbackRate.value = rate
-  if (audioRef.value) {
-    audioRef.value.playbackRate = rate
-    audioRef.value.currentTime = 0
-    audioRef.value.play().catch(() => {
-      // Фолбэк на встроенный браузерный SpeechSynthesis при отсутствии файла
-      speakBrowser(props.question?.correct_answer || props.question?.prompt, rate)
-    })
-  } else {
-    speakBrowser(props.question?.correct_answer || props.question?.prompt, rate)
+const isComprehension = computed(() => {
+  return optionsObj.value.mode === 'comprehension' || choicesList.value.length > 0
+})
+
+const voiceLabel = computed(() => {
+  const v = optionsObj.value.voice || ''
+  if (v.includes('en-GB')) return 'Британский акцент (UK)'
+  if (v.includes('en-US')) return 'Американский акцент (US)'
+  return ''
+})
+
+const resolvedAudioUrl = computed(() => {
+  const raw = props.question?.audio_url || optionsObj.value.audio_url || ''
+  if (!raw) return ''
+  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw
+  const apiBase = import.meta.env.VITE_API_URL || ''
+  if (apiBase && raw.startsWith('/static')) {
+    return `${apiBase.replace(/\/$/, '')}${raw}`
   }
-}
+  return raw
+})
 
-function toggleSlowPlayback() {
-  const newRate = playbackRate.value === 0.75 ? 1.0 : 0.75
-  playAudio(newRate)
-}
+const choiceStatus = computed(() => {
+  if (!feedback.value) return ''
+  return feedback.value.is_correct ? 'correct' : 'wrong'
+})
 
-function speakBrowser(text, rate = 1.0) {
+function speakFallback(rate = 1.0) {
+  const text =
+    optionsObj.value.audio_script ||
+    props.question?.correct_answer ||
+    props.question?.prompt ||
+    ''
   if (!('speechSynthesis' in window) || !text) return
   window.speechSynthesis.cancel()
   const utter = new SpeechSynthesisUtterance(text)
-  utter.lang = 'en-US'
+  utter.lang = optionsObj.value.voice?.includes('en-GB') ? 'en-GB' : 'en-US'
+  const voices = window.speechSynthesis.getVoices?.() || []
+  const enVoice = voices.find((v) => v.lang.startsWith(utter.lang)) || voices.find((v) => v.lang.startsWith('en'))
+  if (enVoice) utter.voice = enVoice
   utter.rate = rate
   utter.onstart = () => { isPlaying.value = true }
   utter.onend = () => { isPlaying.value = false }
@@ -220,46 +224,119 @@ function speakBrowser(text, rate = 1.0) {
   window.speechSynthesis.speak(utter)
 }
 
-async function verifyAudioAnswer() {
-  if (!userAnswer.value.trim() || isChecking.value || isChecked.value) return
-  isChecking.value = true
+function handleAudioError() {
+  audioLoadFailed.value = true
+  isPlaying.value = false
+}
 
+function playAudio(rate = playbackRate.value) {
+  playbackRate.value = rate
+  if (!resolvedAudioUrl.value || audioLoadFailed.value || !audioRef.value) {
+    speakFallback(rate)
+    return
+  }
   try {
-    const res = await axios.post(`/api/questions/${props.question.id}/check-audio`, {
-      user_answer: userAnswer.value.trim()
-    })
-
-    feedback.value = res.data
-    isChecked.value = true
-    emit('check', res.data)
-  } catch (error) {
-    console.error('[ListeningQuiz] Ошибка верификации ответа:', error)
-    // Локальный расчет на основе нечеткого сравнения при сбое сети
-    const isExact = userAnswer.value.trim().toLowerCase() === (props.question.correct_answer || '').trim().toLowerCase()
-    feedback.value = {
-      is_correct: isExact,
-      is_almost_correct: false,
-      message: isExact ? 'Ответ зачтен!' : 'Неверный ответ',
-      earned_xp: isExact ? 15 : 0
+    audioRef.value.playbackRate = rate
+    audioRef.value.currentTime = 0
+    const playPromise = audioRef.value.play()
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        audioLoadFailed.value = true
+        speakFallback(rate)
+      })
     }
-    isChecked.value = true
-    emit('check', feedback.value)
+  } catch {
+    speakFallback(rate)
+  }
+}
+
+function togglePlayPause() {
+  if (isPlaying.value) {
+    if (audioRef.value && !audioRef.value.paused) {
+      audioRef.value.pause()
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+    isPlaying.value = false
+  } else {
+    playAudio(playbackRate.value)
+  }
+}
+
+function toggleSlowPlayback() {
+  const nextRate = playbackRate.value === 0.75 ? 1.0 : 0.75
+  playAudio(nextRate)
+}
+
+function onSelectChoice(val) {
+  if (props.disabled || isChecking.value) return
+  userAnswer.value = val
+  feedback.value = null
+  emit('answer-change', val)
+}
+
+function onTextInput() {
+  feedback.value = null
+  emit('answer-change', userAnswer.value)
+}
+
+function clearInput() {
+  userAnswer.value = ''
+  feedback.value = null
+  emit('answer-change', '')
+}
+
+async function verifyAudioAnswer() {
+  if (!userAnswer.value.trim() || isChecking.value) return
+  isChecking.value = true
+  try {
+    const { data } = await apiClient.post(`/api/questions/${props.question.id}/check-audio`, {
+      user_answer: userAnswer.value.trim(),
+      preview: props.preview
+    })
+    feedback.value = data
+    emit('check', data)
+  } catch (err) {
+    console.error('[ListeningQuiz] Ошибка проверки:', err)
+    const fallback = {
+      is_correct: false,
+      is_almost_correct: false,
+      is_network_error: true,
+      message: 'Не удалось связаться с сервером проверки. Жизнь не списана.'
+    }
+    feedback.value = fallback
+    emit('check', fallback)
   } finally {
     isChecking.value = false
   }
 }
 
 function handleEnterKey() {
-  if (!isChecked.value) {
+  if (!props.disabled && userAnswer.value.trim()) {
     verifyAudioAnswer()
   }
 }
 
+watch(
+  () => props.question?.id,
+  () => {
+    userAnswer.value = ''
+    feedback.value = null
+    audioLoadFailed.value = false
+    isPlaying.value = false
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  }
+)
+
 onMounted(() => {
-  // Автоматический фокус в поле ввода для удобства
-  setTimeout(() => {
-    inputRef.value?.focus()
-  }, 400)
+  if (!isComprehension.value) {
+    setTimeout(() => inputRef.value?.focus?.(), 250)
+  }
+})
+
+onUnmounted(() => {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
 })
 
 defineExpose({
@@ -271,26 +348,10 @@ defineExpose({
 
 <style scoped>
 @keyframes audioWave {
-  0%, 100% {
-    height: 8px;
-  }
-  50% {
-    height: 38px;
-  }
+  0%, 100% { height: 8px; }
+  50% { height: 34px; }
 }
-
 .animate-audio-bar {
-  animation: audioWave 0.8s ease-in-out infinite;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(8px);
+  animation: audioWave 0.75s ease-in-out infinite;
 }
 </style>

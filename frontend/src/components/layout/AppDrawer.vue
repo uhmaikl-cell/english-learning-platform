@@ -90,7 +90,7 @@
             @click="closeDrawer"
           >
             <span class="text-lg">🗺️</span>
-            <span>Карта курсов (A1-C1)</span>
+            <span>Карта курсов (A1-C2)</span>
           </router-link>
 
           <router-link

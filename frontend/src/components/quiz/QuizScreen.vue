@@ -5,7 +5,16 @@
     aria-modal="true"
     :aria-label="`Испытание: ${lesson?.title || 'Урок'}`"
   >
-    <!-- Верхний HUD с прогрессом -->
+    <!-- Верхняя полоса предпросмотра для преподавателя -->
+    <div
+      v-if="preview"
+      class="relative z-40 flex items-center justify-center gap-2 border-b border-purple-400/40 bg-purple-950/90 px-4 py-1.5 text-[11px] font-bold text-purple-200"
+    >
+      <span>👁️</span>
+      <span>Режим предпросмотра («Глазами ученика») — жизни и статистика не изменяются</span>
+    </div>
+
+    <!-- Верхний игровой HUD с прогрессом, комбо и жизнями -->
     <ProgressBar
       v-if="!finished"
       :current="currentIndex"
@@ -13,6 +22,7 @@
       :lives="lives"
       :max-lives="5"
       :xp="sessionXp"
+      :combo="combo"
       :streak="playerStore.streakDays || 0"
       :errors="errorsCount"
       @exit="requestExit"
@@ -22,16 +32,16 @@
     <main class="relative z-10 flex-1 overflow-y-auto overscroll-contain">
       <!-- Загрузка -->
       <div v-if="loading" class="mx-auto w-full max-w-3xl px-4 pb-44 pt-8 sm:px-6">
-        <div class="loading-plaque rounded-3xl border border-amber-800/35 bg-black/25 p-6">
-          <div class="mb-4 h-7 w-2/3 animate-pulse rounded-lg bg-amber-800/25"></div>
-          <div class="mb-2 h-4 w-1/2 animate-pulse rounded bg-amber-800/15"></div>
+        <div class="rounded-3xl border border-amber-700/45 bg-black/40 p-6 sm:p-8">
+          <div class="mb-4 h-7 w-2/3 animate-pulse rounded-lg bg-amber-800/30"></div>
+          <div class="mb-2 h-4 w-1/2 animate-pulse rounded bg-amber-800/20"></div>
           <div class="mt-8 space-y-3">
-            <div class="h-16 animate-pulse rounded-2xl bg-amber-900/15"></div>
-            <div class="h-16 animate-pulse rounded-2xl bg-amber-900/15"></div>
-            <div class="h-16 animate-pulse rounded-2xl bg-amber-900/15"></div>
+            <div class="h-16 animate-pulse rounded-2xl bg-amber-900/20"></div>
+            <div class="h-16 animate-pulse rounded-2xl bg-amber-900/20"></div>
+            <div class="h-16 animate-pulse rounded-2xl bg-amber-900/20"></div>
           </div>
-          <p class="mt-6 text-center text-[11px] font-medium text-amber-200/40">
-            Трактирщик раскладывает карты испытания...
+          <p class="mt-6 text-center text-xs font-medium text-amber-200/50">
+            Гримток достаёт колоду с сервера...
           </p>
         </div>
       </div>
@@ -42,71 +52,122 @@
           🕯️
         </div>
         <h2 class="font-['Cinzel',serif] text-lg font-black text-amber-200">Карты не найдены</h2>
-        <p class="mt-2 max-w-md text-xs leading-relaxed text-amber-100/50">{{ loadError }}</p>
+        <p class="mt-2 max-w-md text-xs leading-relaxed text-amber-100/60">{{ loadError }}</p>
         <button
           type="button"
-          class="mt-6 rounded-xl border border-amber-400/40 bg-amber-500/15 px-5 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 active:scale-95"
+          class="mt-6 rounded-xl border border-amber-400/50 bg-amber-500/20 px-5 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30 active:scale-95"
           @click="$emit('close')"
         >
-          Вернуться к дорожке
+          Вернуться назад
         </button>
       </div>
 
-      <!-- Итоги испытания -->
-      <QuizSummary
+      <!-- Единый экран итогов (LessonSummary.vue) -->
+      <LessonSummary
         v-else-if="finished && summary"
         :summary="summary"
-        :lesson="lesson"
+        :lesson="lessonMeta || lesson"
+        :is-preview="preview"
         @continue="$emit('close')"
       />
 
-      <!-- Карточка вопроса -->
-      <div v-else-if="question" class="mx-auto w-full max-w-3xl px-3 pb-44 pt-2 sm:px-6 sm:pt-3">
-        <!-- Метка типа, название урока и вход в грамматическую справку -->
-        <div class="mb-2 flex items-center justify-between gap-2 px-1">
+      <!-- ═════════════════════════════════════════════════════════════
+           ЦЕНТРИРОВАННАЯ ИГРОВАЯ РАМКА DUOLINGO + ГОБЛИН-НАСТАВНИК
+           ═════════════════════════════════════════════════════════════ -->
+      <div v-else-if="question" class="mx-auto w-full max-w-3xl px-3 pb-52 pt-2 sm:px-6 sm:pt-3">
+        <!-- Верхняя плашка над рамкой: тема и кнопка теории -->
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex min-w-0 items-center gap-1.5">
-            <div class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-950/55 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-amber-300/85 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] sm:text-[10px]">
-              <span class="text-[11px]">{{ typeMeta.icon }}</span>
+            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-950/65 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-amber-300 sm:text-[10px]">
+              <span>{{ typeMeta.icon }}</span>
               <span>{{ typeMeta.label }}</span>
-            </div>
+            </span>
             <button
               type="button"
-              class="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-500/30 bg-sky-950/45 px-2 py-1 text-[9px] font-bold text-sky-200/85 transition hover:border-sky-400/60 hover:text-sky-100 active:scale-95 sm:text-[10px]"
+              class="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-400/35 bg-sky-950/50 px-2.5 py-1 text-[9px] font-bold text-sky-200 transition hover:border-sky-300 hover:bg-sky-900/60 active:scale-95 sm:text-[10px]"
               aria-label="Открыть грамматическую справку"
               @click="showGrammar = true"
             >
-              <span aria-hidden="true">📖</span>
-              <span class="hidden min-[380px]:inline">Теория</span>
+              <span>📖</span>
+              <span>Теория</span>
             </button>
           </div>
-          <span class="min-w-0 truncate text-[9px] font-semibold uppercase tracking-wider text-amber-200/35 sm:text-[10px]">
-            {{ lesson?.level || 'A1' }} · {{ lesson?.title }}
+
+          <span class="min-w-0 max-w-full truncate text-[9px] font-bold uppercase tracking-wider text-amber-200/50 sm:max-w-[260px] sm:text-[10px]">
+            {{ lessonMeta?.level || lesson?.level || 'A1' }} · {{ lessonMeta?.title || lesson?.title }}
           </span>
         </div>
 
         <Transition name="quiz-card" mode="out-in">
-          <section :key="questionKey" class="question-plaque relative overflow-hidden rounded-3xl border border-amber-700/45 bg-[linear-gradient(180deg,rgba(40,24,13,.94)_0%,rgba(21,13,7,.97)_58%,rgba(12,7,4,.98)_100%)] px-4 py-5 shadow-[0_24px_60px_-18px_rgba(0,0,0,.95),0_0_30px_-12px_rgba(245,158,11,.25),inset_0_1px_0_rgba(255,255,255,.07)] sm:px-6 sm:py-6">
-            <!-- Заголовок вопроса -->
+          <section
+            :key="questionKey"
+            class="duolingo-tavern-frame relative overflow-hidden rounded-[28px] border-2 bg-[linear-gradient(180deg,rgba(44,27,15,0.96)_0%,rgba(24,14,8,0.98)_55%,rgba(12,7,4,0.99)_100%)] px-3.5 py-4 shadow-[0_26px_70px_-16px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-300 sm:px-6 sm:py-6"
+            :class="frameGlowClass"
+          >
+            <!-- Угловые декоративные заклепки рамки -->
+            <span class="frame-rivet left-2.5 top-2.5" aria-hidden="true"></span>
+            <span class="frame-rivet right-2.5 top-2.5" aria-hidden="true"></span>
+            <span class="frame-rivet bottom-2.5 left-2.5" aria-hidden="true"></span>
+            <span class="frame-rivet bottom-2.5 right-2.5" aria-hidden="true"></span>
+
+            <!-- ═══ ВЕРХНЯЯ ЧАСТЬ РАМКИ: МЕДАЛЬОН ГОБЛИНА + SPEECH BUBBLE ═══ -->
+            <div class="relative z-10 mb-4 flex items-start gap-3 rounded-2xl border border-amber-700/45 bg-black/35 p-3 sm:items-center sm:gap-4 sm:p-3.5">
+              <!-- Портрет Гримтока в медальоне -->
+              <div
+                class="goblin-medallion relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/70 bg-[radial-gradient(circle_at_35%_25%,#78350f,#1c0f06)] shadow-[0_0_20px_rgba(245,158,11,0.35)] sm:h-16 sm:w-16"
+                :class="`goblin-anim-${goblinMood}`"
+              >
+                <img
+                  :src="goblinPortraitSrc"
+                  alt="Гримток"
+                  class="h-full w-full object-cover object-top scale-110 select-none"
+                  draggable="false"
+                />
+              </div>
+
+              <!-- Диалоговое облачко гоблина -->
+              <div class="speech-bubble relative min-w-0 flex-1 rounded-2xl border border-amber-500/30 bg-[linear-gradient(180deg,rgba(46,28,14,0.85),rgba(24,14,7,0.92))] px-3.5 py-2.5">
+                <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-['Cinzel',serif] text-[10px] font-black uppercase tracking-wider text-amber-300">
+                    Гримток · Наставник
+                  </span>
+                  <span
+                    class="rounded-full border border-amber-500/30 bg-black/40 px-2 py-0.5 text-[9px] font-bold text-amber-300/90"
+                    :title="`Сложность задания: ${question.difficulty || 1} из 5`"
+                  >
+                    Сл. {{ question.difficulty || 1 }}/5 · {{ difficultyStars }}
+                  </span>
+                </div>
+                <p class="break-words text-xs font-medium leading-relaxed text-amber-100/90 [overflow-wrap:anywhere] sm:text-[13px]">
+                  {{ goblinSpeech }}
+                </p>
+              </div>
+            </div>
+
+            <!-- ═══ ФОРМУЛИРОВКА ЗАДАНИЯ ═══ -->
             <div class="relative z-10 mb-4 sm:mb-5">
-              <p class="mb-1.5 font-['Cinzel',serif] text-[9px] font-black uppercase tracking-[0.22em] text-amber-400/55">
-                Вопрос {{ currentIndex + 1 }} из {{ total }}
+              <p class="mb-1 font-['Cinzel',serif] text-[9px] font-black uppercase tracking-[0.22em] text-amber-400/60">
+                Задание {{ currentIndex + 1 }} из {{ total }}
               </p>
-              <h1 class="break-words font-['Cinzel',serif] text-[17px] font-black leading-snug text-amber-50 drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] [overflow-wrap:anywhere] sm:text-[21px]">
+              <h1 class="break-words font-['Cinzel',serif] text-[16px] font-black leading-snug text-amber-50 drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] [overflow-wrap:anywhere] sm:text-[20px]">
                 {{ question.prompt }}
               </h1>
             </div>
 
-            <div class="relative z-10">
-              <!-- 1. Специализированный компонент аудирования (ListeningQuiz, День 16) -->
+            <!-- ═══ ИГРОВАЯ МЕХАНИКА (6 ТИПОВ) ═══ -->
+            <div class="relative z-10 min-h-[28vh]">
+              <!-- 1. LISTENING (Аудирование + SpeechSynthesis fallback + 0.75x + comprehension) -->
               <ListeningQuiz
                 v-if="questionType === 'listening'"
                 ref="listeningRef"
                 :question="question"
+                :preview="preview"
                 :disabled="Boolean(checkResult?.is_correct) || isChecking"
+                @answer-change="(val) => { listeningAnswer = val }"
                 @check="handleListeningResult"
               />
 
-              <!-- 2. Выбор варианта (QuizChoice) -->
+              <!-- 2. CHOICE (Выбор ответа) -->
               <div v-else-if="isChoiceType" class="space-y-3">
                 <QuizChoice
                   :options="arrayOptions"
@@ -118,7 +179,7 @@
                 />
               </div>
 
-              <!-- 2. Сборка предложения -->
+              <!-- 3. BUILDER (Сборка предложения с дистракторами) -->
               <SentenceBuilder
                 v-else-if="isBuilder"
                 :options="arrayOptions"
@@ -129,71 +190,80 @@
                 @update:model-value="handleBuilderUpdate"
               />
 
-              <!-- 3. Письменный ответ -->
-              <div v-else-if="isSpelling" class="space-y-3">
-                <div class="rune-answer-card relative overflow-hidden rounded-2xl border border-amber-700/50 bg-[linear-gradient(180deg,rgba(30,18,9,.92),rgba(13,8,4,.96))] px-4 py-4 shadow-[inset_0_2px_14px_rgba(0,0,0,.55)]">
+              <!-- 4. TRANSLATION (Перевод целого предложения RU->EN / EN->RU, + spelling fallback) -->
+              <div v-else-if="isTranslation" class="space-y-3">
+                <div class="rounded-2xl border border-amber-700/50 bg-[linear-gradient(180deg,rgba(30,18,9,.92),rgba(13,8,4,.96))] px-4 py-4 shadow-inner">
                   <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                      <p class="text-[9px] font-black uppercase tracking-[0.2em] text-amber-400/55">Переведите на английский</p>
-                      <p class="mt-1 break-words font-['Cinzel',serif] text-lg font-black text-amber-100 sm:text-xl">
-                        «{{ question.russian_word || question.prompt }}»
+                      <p class="text-[9px] font-black uppercase tracking-[0.2em] text-amber-400/65">
+                        {{ translationDirection }} · Нечёткая проверка опечаток (≥85%)
+                      </p>
+                      <p v-if="question.russian_word" class="mt-1 break-words font-['Cinzel',serif] text-base font-black text-amber-100 sm:text-lg">
+                        «{{ question.russian_word }}»
+                      </p>
+                      <p v-else-if="optionsObject.hint" class="mt-1 text-xs text-amber-200/70">
+                        💡 {{ optionsObject.hint }}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-600/45 bg-amber-950/60 text-base text-amber-200 transition hover:border-amber-400/70 hover:bg-amber-900/60 active:scale-95"
-                      title="Прослушать подсказку произношения"
-                      @click="speakPrompt(question.correct_answer || question.prompt, 0.85)"
-                    >
-                      🔊
-                    </button>
                   </div>
                 </div>
 
-                <input
+                <textarea
                   ref="answerInput"
                   v-model="selectedAnswer"
-                  type="text"
+                  rows="2"
                   inputmode="text"
                   autocomplete="off"
+                  autocorrect="off"
                   autocapitalize="off"
                   spellcheck="false"
-                  class="spell-input w-full rounded-2xl border-2 border-amber-800/70 bg-black/45 px-4 py-3.5 text-base font-bold text-amber-50 outline-none transition placeholder:text-amber-200/25 focus:border-amber-400/80 focus:shadow-[0_0_0_1px_rgba(251,191,36,.28),0_0_22px_-6px_rgba(245,158,11,.45)] disabled:opacity-70"
-                  placeholder="Введите ответ по-английски..."
+                  class="spell-input w-full resize-none rounded-2xl border-2 border-amber-800/70 bg-black/45 px-4 py-3.5 text-sm sm:text-base font-bold text-amber-50 outline-none transition placeholder:text-amber-200/30 focus:border-amber-400 focus:shadow-[0_0_22px_-6px_rgba(245,158,11,.45)] disabled:opacity-70"
+                  placeholder="Введите полный перевод предложения..."
                   :disabled="Boolean(checkResult?.is_correct) || isChecking"
                   @input="handleInput"
-                  @keyup.enter="handleEnter"
-                />
+                  @keydown.enter.exact.prevent="handleEnter"
+                ></textarea>
+
+                <!-- Подсветка опечаток при «Почти верно» / «Неверно» -->
+                <div
+                  v-if="checkResult?.typo_details?.length"
+                  class="rounded-xl border border-amber-500/35 bg-amber-950/40 px-3.5 py-2 text-xs text-amber-100"
+                >
+                  <span class="font-bold text-amber-300 mr-2">Детали сверки:</span>
+                  <span
+                    v-for="(t, i) in checkResult.typo_details"
+                    :key="i"
+                    class="mr-2 inline-block rounded border border-amber-600/35 bg-black/40 px-1.5 py-0.5 text-[11px]"
+                  >
+                    <span v-if="t.actual" class="text-red-300 line-through mr-1">{{ t.actual }}</span>
+                    <span v-if="t.expected" class="text-emerald-300 font-bold">→ {{ t.expected }}</span>
+                  </span>
+                </div>
               </div>
 
-              <!-- 4. Диалог с NPC -->
-              <div v-else-if="isDialogue" class="space-y-3">
-                <div class="flex items-start gap-3 rounded-2xl border border-amber-700/50 bg-[linear-gradient(180deg,rgba(32,19,10,.94),rgba(14,8,4,.97))] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] sm:p-4">
-                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-300/50 bg-[radial-gradient(circle,#78350f_0%,#1c120c_100%)] text-2xl shadow-[0_0_16px_rgba(212,175,55,.25)] sm:h-14 sm:w-14 sm:text-3xl">
-                    {{ question.npc_avatar || '🧙‍♂️' }}
+              <!-- 5. QA / DIALOGUE (Ответ по короткому диалогу или абзацу) -->
+              <div v-else-if="isQa" class="space-y-3">
+                <div class="rounded-2xl border border-amber-700/50 bg-[linear-gradient(180deg,rgba(32,19,10,.94),rgba(14,8,4,.97))] p-4 shadow-inner">
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="font-['Cinzel',serif] text-[10px] font-black uppercase tracking-wider text-amber-400">
+                      📜 {{ question.npc_name || 'Контекст / Диалог' }}
+                    </span>
+                    <button
+                      type="button"
+                      class="rounded-lg border border-amber-700/50 bg-amber-950/55 px-2.5 py-1 text-[10px] font-bold text-amber-300 transition hover:border-amber-400 hover:text-amber-100 active:scale-95"
+                      @click="speakPrompt(qaPassageText, 0.95)"
+                    >
+                      🔊 Озвучить текст
+                    </button>
                   </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-start justify-between gap-2">
-                      <p class="font-['Cinzel',serif] text-[10px] font-black uppercase tracking-wider text-amber-400 sm:text-xs">
-                        {{ question.npc_name || 'Гримток (Трактирщик)' }}
-                      </p>
-                      <button
-                        type="button"
-                        class="shrink-0 rounded-lg border border-amber-700/50 bg-amber-950/55 px-2 py-1 text-[9px] font-bold text-amber-300/80 transition hover:border-amber-400/60 hover:text-amber-100 active:scale-95"
-                        @click="speakPrompt(question.npc_speech || question.prompt, 1)"
-                      >
-                        🔊 Озвучить
-                      </button>
-                    </div>
-                    <p class="mt-1 break-words text-sm font-semibold italic leading-relaxed text-amber-100/90 [overflow-wrap:anywhere] sm:text-base">
-                      «{{ question.npc_speech || question.prompt }}»
-                    </p>
-                  </div>
+                  <p class="break-words text-xs sm:text-sm font-medium leading-relaxed text-amber-100/90 [overflow-wrap:anywhere]">
+                    {{ qaPassageText }}
+                  </p>
                 </div>
 
                 <QuizChoice
-                  v-if="hasDialogueOptions"
-                  :options="arrayOptions"
+                  v-if="qaChoices.length > 0"
+                  :options="qaChoices"
                   :model-value="selectedAnswer"
                   :disabled="Boolean(checkResult?.is_correct) || isChecking"
                   :status="choiceStatus"
@@ -210,15 +280,15 @@
                   autocomplete="off"
                   autocapitalize="off"
                   spellcheck="false"
-                  class="spell-input w-full rounded-2xl border-2 border-amber-800/70 bg-black/45 px-4 py-3.5 text-base font-bold text-amber-50 outline-none transition placeholder:text-amber-200/25 focus:border-amber-400/80 focus:shadow-[0_0_0_1px_rgba(251,191,36,.28),0_0_22px_-6px_rgba(245,158,11,.45)] disabled:opacity-70"
-                  placeholder="Введите ответную реплику на английском..."
+                  class="spell-input w-full rounded-2xl border-2 border-amber-800/70 bg-black/45 px-4 py-3.5 text-sm sm:text-base font-bold text-amber-50 outline-none transition placeholder:text-amber-200/30 focus:border-amber-400 disabled:opacity-70"
+                  placeholder="Введите ответ на английском..."
                   :disabled="Boolean(checkResult?.is_correct) || isChecking"
                   @input="handleInput"
                   @keyup.enter="handleEnter"
                 />
               </div>
 
-              <!-- 5. Соединение терминологических пар -->
+              <!-- 6. MATCH (Сопоставление пар) -->
               <WordMatch
                 v-else-if="isMatch"
                 :entries="matchEntries"
@@ -233,26 +303,12 @@
                 @unpaired="playSound('pop')"
               />
             </div>
-
-            <!-- Подсказка -->
-            <div
-              v-if="question.hint"
-              class="relative z-10 mt-4 flex items-start gap-2 rounded-xl border-l-2 border-amber-400/60 bg-amber-950/35 px-3 py-2.5 text-[10px] leading-relaxed text-amber-100/55 sm:text-xs"
-            >
-              <span class="shrink-0">💡</span>
-              <span class="break-words [overflow-wrap:anywhere]">{{ question.hint }}</span>
-            </div>
           </section>
         </Transition>
-
-        <!-- Общая подсказка по механике -->
-        <p class="mx-auto mt-3 max-w-lg px-2 text-center text-[10px] leading-relaxed text-amber-200/30 sm:text-[11px]">
-          {{ hintText }}
-        </p>
       </div>
     </main>
 
-    <!-- Нижний блок обратной связи (Bottom Sheet) -->
+    <!-- Нижняя панель проверки / перехода + «В словарь» + «Теория» -->
     <FeedbackBottomSheet
       v-if="!finished && !loading && !loadError && question"
       ref="feedbackSheet"
@@ -264,8 +320,11 @@
       :disabled="primaryDisabled"
       :loading="isChecking"
       :xp="Number(checkResult?.earned_xp || 0)"
-      :correct-answer="feedbackState === 'wrong' ? correctAnswer : ''"
+      :correct-answer="feedbackState === 'wrong' || feedbackState === 'almost' ? correctAnswer : ''"
+      :word-to-save="correctAnswer"
+      :translation-to-save="question?.prompt || ''"
       @action="primaryAction"
+      @open-grammar="showGrammar = true"
     />
 
     <!-- Подтверждение выхода -->
@@ -275,44 +334,44 @@
         class="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
         @click.self="showExitConfirm = false"
       >
-        <div class="w-full max-w-sm overflow-hidden rounded-3xl border border-amber-500/45 bg-[linear-gradient(180deg,#24160c,#0d0704)] p-5 text-center shadow-[0_30px_80px_rgba(0,0,0,.95),0_0_30px_-8px_rgba(245,158,11,.3)]">
+        <div class="w-full max-w-sm overflow-hidden rounded-3xl border border-amber-500/45 bg-[linear-gradient(180deg,#24160c,#0d0704)] p-5 text-center shadow-[0_30px_80px_rgba(0,0,0,.95)]">
           <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-950/60 text-2xl">
             🚪
           </div>
           <h3 class="font-['Cinzel',serif] text-base font-black text-amber-100">Покинуть испытание?</h3>
-          <p class="mt-1.5 text-[11px] leading-relaxed text-amber-100/50">
-            Прогресс текущей карты не будет засчитан. Вы сможете вернуться к уроку с дорожки.
+          <p class="mt-1.5 text-[11px] leading-relaxed text-amber-100/60">
+            Прогресс текущей сессии не будет завершён. Вы всегда можете вернуться позже.
           </p>
           <div class="mt-5 flex gap-2.5">
             <button
               type="button"
-              class="flex-1 rounded-xl border border-amber-700/50 bg-amber-950/45 px-3 py-2.5 text-[11px] font-bold text-amber-200/80 transition hover:border-amber-500/60 hover:text-amber-100 active:scale-95"
+              class="flex-1 rounded-xl border border-amber-700/50 bg-amber-950/45 px-3 py-2.5 text-[11px] font-bold text-amber-200 transition hover:border-amber-400"
               @click="showExitConfirm = false"
             >
-              Продолжить бой
+              Продолжить
             </button>
             <button
               type="button"
-              class="flex-1 rounded-xl border border-red-400/50 bg-red-950/60 px-3 py-2.5 text-[11px] font-black text-red-200 transition hover:bg-red-900/70 active:scale-95"
+              class="flex-1 rounded-xl border border-red-400/50 bg-red-950/60 px-3 py-2.5 text-[11px] font-black text-red-200 transition hover:bg-red-900/70"
               @click="confirmExit"
             >
-              Покинуть
+              Выйти
             </button>
           </div>
         </div>
       </div>
     </Transition>
 
-    <!-- Модальное окно теоретической грамматической справки -->
+    <!-- Модальное окно грамматической справки (теория урока из БД + справка по типу) -->
     <GrammarModal
       :open="showGrammar"
       :note="grammarNote"
       @close="showGrammar = false"
     />
 
-    <!-- Модальное окно: Жизни исчерпаны (День 17) -->
+    <!-- Модальное окно: Жизни исчерпаны (не показываем в режиме предпросмотра) -->
     <OutOfLivesModal
-      :open="lives <= 0"
+      :open="!preview && lives <= 0"
       @exit="$emit('close')"
       @refilled="handleLivesRefilled"
     />
@@ -322,9 +381,10 @@
 <script setup>
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import apiClient from '../../api/axios'
-import { lessonsData } from '../../data/lessonsData'
 import { usePlayerStore } from '../../stores/player'
 import { useSound } from '../../composables/useSound'
+import { goblinSprite } from '../../composables/useGoblinSprite'
+import { goblinPraise, goblinAlmost, goblinGrumble } from '../../data/goblinLore'
 import { resolveGrammarNote } from '../../data/grammarNotes'
 import ProgressBar from './ProgressBar.vue'
 import QuizChoice from './QuizChoice.vue'
@@ -334,10 +394,11 @@ import ListeningQuiz from './ListeningQuiz.vue'
 import OutOfLivesModal from './OutOfLivesModal.vue'
 import GrammarModal from './GrammarModal.vue'
 import FeedbackBottomSheet from './FeedbackBottomSheet.vue'
-import QuizSummary from './QuizSummary.vue'
+import LessonSummary from './LessonSummary.vue'
 
 const props = defineProps({
-  lesson: { type: Object, required: true }
+  lesson: { type: Object, required: true },
+  preview: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['close', 'completed'])
@@ -351,64 +412,61 @@ const questions = ref([])
 const lessonMeta = ref(null)
 const currentIndex = ref(0)
 const selectedAnswer = ref('')
+const listeningAnswer = ref('')
 const builderWords = ref([])
 const checkResult = ref(null)
 const isChecking = ref(false)
 const errorsCount = ref(0)
 const lives = ref(Number(playerStore.lives ?? 5))
 const sessionXp = ref(0)
+const combo = ref(0)
 const finished = ref(false)
 const summary = ref(null)
 const showExitConfirm = ref(false)
-const networkError = ref(false)
 
 const answerInput = ref(null)
 const listeningRef = ref(null)
 const feedbackSheet = ref(null)
 const showGrammar = ref(false)
-
 const matchPairs = ref([])
-
-function handleListeningResult(res) {
-  checkResult.value = res
-  if (res.is_correct) {
-    sessionXp.value += Number(res.earned_xp || 15)
-    playerStore.addXp(Number(res.earned_xp || 15))
-    playSound('correct')
-  } else {
-    errorsCount.value++
-    lives.value = Math.max(0, lives.value - 1)
-    playerStore.setLives(lives.value)
-    playSound('wrong')
-  }
-}
-
-function handleLivesRefilled(data) {
-  if (data?.lives !== undefined) {
-    lives.value = data.lives
-    playerStore.setLives(data.lives)
-  }
-}
 
 let previousOverflow = ''
 
 const question = computed(() => questions.value[currentIndex.value] || null)
 const total = computed(() => questions.value.length || 1)
-const questionKey = computed(() => question.value?.id ?? `question-${currentIndex.value}`)
+const questionKey = computed(() => question.value?.id ?? `q-${currentIndex.value}`)
 const questionType = computed(() => String(question.value?.question_type || 'choice').toLowerCase())
-const isChoiceType = computed(() => ['choice'].includes(questionType.value))
-const isDialogue = computed(() => questionType.value === 'dialogue')
+
+const isChoiceType = computed(() => questionType.value === 'choice')
 const isBuilder = computed(() => questionType.value === 'builder')
 const isMatch = computed(() => questionType.value === 'match')
-const isSpelling = computed(() => ['spelling', 'writing'].includes(questionType.value))
+const isTranslation = computed(() => ['translation', 'spelling', 'writing'].includes(questionType.value))
+const isQa = computed(() => ['qa', 'dialogue'].includes(questionType.value))
+
+const optionsObject = computed(() => {
+  const raw = question.value?.options
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+})
 
 const arrayOptions = computed(() => {
   const raw = question.value?.options
-  if (Array.isArray(raw)) return raw.map((option) => String(option))
+  if (Array.isArray(raw)) return raw.map(String)
+  if (Array.isArray(optionsObject.value.choices)) return optionsObject.value.choices.map(String)
   return []
 })
 
-const hasDialogueOptions = computed(() => isDialogue.value && arrayOptions.value.length > 0)
+const qaPassageText = computed(() => {
+  return optionsObject.value.passage || question.value?.npc_speech || question.value?.prompt || ''
+})
+
+const qaChoices = computed(() => {
+  if (!isQa.value) return []
+  return arrayOptions.value
+})
+
+const translationDirection = computed(() => {
+  return optionsObject.value.direction || 'RU → EN'
+})
 
 const matchEntries = computed(() => {
   const raw = question.value?.options
@@ -425,8 +483,6 @@ const choiceStatus = computed(() => {
   return checkResult.value.is_correct ? 'correct' : 'wrong'
 })
 
-// Эталон для пар: сервер может не вернуть correct_answer, поэтому
-// при отсутствии подсказки собираем эталон из самих options.
 const matchReference = computed(() => {
   if (correctAnswer.value) return correctAnswer.value
   if (!isMatch.value) return ''
@@ -439,23 +495,16 @@ const canCheck = computed(() => {
   if (!question.value || isChecking.value || finished.value) return false
   if (checkResult.value?.is_correct) return false
   if (questionType.value === 'listening') {
-    return Boolean(listeningRef.value?.getUserAnswer?.()?.trim()) || selectedAnswer.value.trim().length > 0
+    return Boolean(listeningRef.value?.getUserAnswer?.()?.trim() || listeningAnswer.value.trim())
   }
   if (isBuilder.value) return builderWords.value.length > 0
-  if (isMatch.value) {
-    return matchEntries.value.length > 0 && matchPairs.value.length === matchEntries.value.length
-  }
+  if (isMatch.value) return matchEntries.value.length > 0 && matchPairs.value.length === matchEntries.value.length
   return selectedAnswer.value.trim().length > 0
 })
 
 const currentAnswer = computed(() => {
-  if (questionType.value === 'listening' && listeningRef.value?.getUserAnswer?.()) {
-    return listeningRef.value.getUserAnswer().trim()
-  }
   if (isBuilder.value) return builderWords.value.join(' ')
-  if (isMatch.value) {
-    return matchPairs.value.map((pair) => `${pair.key}:${pair.value}`).join(', ')
-  }
+  if (isMatch.value) return matchPairs.value.map((pair) => `${pair.key}:${pair.value}`).join(', ')
   return selectedAnswer.value
 })
 
@@ -463,45 +512,100 @@ const typeMeta = computed(() => {
   const map = {
     choice: { icon: '🎯', label: 'Выбор ответа' },
     listening: { icon: '🎧', label: 'Аудирование' },
-    builder: { icon: '🧩', label: 'Сборка предложения' },
-    match: { icon: '🔗', label: 'Соединение пар' },
-    spelling: { icon: '✍️', label: 'Письменный ответ' },
-    writing: { icon: '✍️', label: 'Письменный ответ' },
+    builder: { icon: '🧩', label: 'Сборка с дистракторами' },
+    match: { icon: '🔗', label: 'Сопоставление пар' },
+    translation: { icon: '✍️', label: 'Перевод предложения' },
+    spelling: { icon: '✍️', label: 'Письменный перевод' },
+    qa: { icon: '💬', label: 'Понимание текста / Диалог' },
     dialogue: { icon: '💬', label: 'Диалог в таверне' }
   }
   return map[questionType.value] || { icon: '📜', label: 'Задание' }
 })
 
-const hintText = computed(() => {
-  if (isBuilder.value) return 'Собирайте фразу в любом порядке: нажимайте на слова или перетаскивайте их. Длинные токены переносятся автоматически.'
-  if (isMatch.value) return 'Соединяйте пары без спешки: сначала слово, затем перевод. Ошибочную пару можно разорвать повторным нажатием.'
-  if (isDialogue.value) return 'Выберите реплику или введите собственный ответ — трактирщик оценит вашу речь.'
-  if (questionType.value === 'listening') return 'Прослушайте запись и выберите подходящий перевод. Можно включить замедленное воспроизведение.'
-  if (isSpelling.value) return 'Введите ответ по-английски. Регистр и лишние пробелы не важны, но орфография — важна.'
-  return 'Выберите один вариант ответа. После проверки верный ответ подсветится зелёным.'
+const difficultyStars = computed(() => {
+  const d = Math.max(1, Math.min(5, Number(question.value?.difficulty || 1)))
+  return '★'.repeat(d) + '☆'.repeat(5 - d)
+})
+
+// ── Интерактивный Гоблин внутри рамки ───────────────────────────────────
+const goblinMood = computed(() => {
+  if (!checkResult.value) return 'idle'
+  if (checkResult.value.is_almost_correct) return 'almost'
+  if (checkResult.value.is_correct) return 'happy'
+  return 'angry'
+})
+
+const goblinPortraitSrc = computed(() => {
+  const spriteMood = goblinMood.value === 'almost' ? 'happy' : goblinMood.value
+  return goblinSprite(spriteMood)
+})
+
+const frameGlowClass = computed(() => {
+  if (!checkResult.value) return 'border-amber-600/55'
+  if (checkResult.value.is_almost_correct) {
+    return 'border-amber-400 shadow-[0_0_45px_-8px_rgba(251,191,36,0.45)]'
+  }
+  if (checkResult.value.is_correct) {
+    return 'border-emerald-400/80 shadow-[0_0_45px_-6px_rgba(16,185,129,0.45)]'
+  }
+  return 'border-red-500/80 shadow-[0_0_40px_-8px_rgba(239,68,68,0.45)] animate-frame-shake'
+})
+
+const goblinSpeech = computed(() => {
+  if (isChecking.value) return 'Хм, сверяю твой ответ с древними свитками гильдии...'
+  if (!checkResult.value) {
+    if (questionType.value === 'listening') {
+      return 'Навостри уши! Нажми «Слушать» — при необходимости замедли речь кнопкой 0.75×.'
+    }
+    if (isBuilder.value) {
+      return 'Осторожнее: среди рун-слов спрятаны лишние слова-ловушки! Не бери ненужные.'
+    }
+    if (isTranslation.value) {
+      return 'Переведи целую фразу. Мелкие опечатки (≥85%) я прощу без потери сердца!'
+    }
+    if (isQa.value) {
+      return 'Прочти короткий отрывок внимательно и выбери точный ответ по смыслу.'
+    }
+    if (isMatch.value) {
+      return 'Соедини все английские слова слева с их точными переводами справа.'
+    }
+    return 'Выбери единственно верный вариант. Набери серию ответов подряд для комбо XP!'
+  }
+
+  const idx = currentIndex.value
+  if (checkResult.value.is_almost_correct) {
+    return `${goblinAlmost[idx % goblinAlmost.length]} Точная запись: «${checkResult.value.correct_answer}».`
+  }
+  if (checkResult.value.is_correct) {
+    const comboMsg = combo.value >= 2 ? ` Комбо ×${combo.value >= 4 ? '2.0' : '1.5'}!` : ''
+    const expl = checkResult.value.explanation ? ` (${checkResult.value.explanation})` : ''
+    return `${goblinPraise[idx % goblinPraise.length]}${comboMsg}${expl}`
+  }
+  const expl = checkResult.value.explanation || `Обрати внимание на эталон: «${checkResult.value.correct_answer}».`
+  return `${goblinGrumble[idx % goblinGrumble.length]} ${expl}`
 })
 
 const feedbackState = computed(() => {
   if (isChecking.value) return 'checking'
   if (!checkResult.value) return 'idle'
   if (checkResult.value.is_network_error) return 'network'
+  if (checkResult.value.is_almost_correct) return 'almost'
   return checkResult.value.is_correct ? 'correct' : 'wrong'
 })
 
-const grammarNote = computed(() => resolveGrammarNote(question.value, questionType.value))
-
 const feedbackTitle = computed(() => {
-  if (isChecking.value) return 'Трактирщик проверяет карту...'
-  if (!checkResult.value) return 'Готовы открыть карту?'
-  if (checkResult.value.is_network_error) return 'Связь с гильдией прервана'
+  if (isChecking.value) return 'Гримток проверяет карту...'
+  if (!checkResult.value) return 'Готовы к проверке?'
+  if (checkResult.value.is_network_error) return 'Связь с сервером прервана'
+  if (checkResult.value.is_almost_correct) return 'Почти верно! Мелкая опечатка'
   if (checkResult.value.is_correct) return 'Верно! Заклинание сработало'
-  return 'Ошибка! Потеряно сердце'
+  return preview ? 'Ошибка (режим предпросмотра)' : 'Ошибка! Потеряно 1 ❤️'
 })
 
 const feedbackText = computed(() => {
-  if (isChecking.value) return 'Секунда, сверяем ответ с древними свитками.'
-  if (!checkResult.value) return hintText.value
-  return checkResult.value.message || (checkResult.value.is_correct ? 'Отличная работа. Можно двигаться дальше.' : 'Попробуйте ещё раз.')
+  if (isChecking.value) return 'Сверяем ответ с базой знаний.'
+  if (!checkResult.value) return 'Сделайте выбор и нажмите «Проверить ответ».'
+  return checkResult.value.explanation || checkResult.value.message || ''
 })
 
 const primaryLabel = computed(() => {
@@ -509,7 +613,7 @@ const primaryLabel = computed(() => {
   if (!checkResult.value) return 'Проверить ответ'
   if (checkResult.value.is_network_error) return 'Повторить проверку'
   if (!checkResult.value.is_correct) return 'Исправить ответ'
-  return currentIndex.value < total.value - 1 ? 'Следующее задание' : 'Завершить испытание'
+  return currentIndex.value < total.value - 1 ? 'Далее' : 'Завершить урок'
 })
 
 const primaryIcon = computed(() => {
@@ -525,14 +629,39 @@ const primaryDisabled = computed(() => {
   return false
 })
 
+// Объединяем теорию урока из БД со справкой по типу упражнения
+const grammarNote = computed(() => {
+  const base = resolveGrammarNote(question.value, questionType.value)
+  const theoryText = lessonMeta.value?.theory_text || props.lesson?.theory_text
+  if (!theoryText) return base
+
+  const paragraphs = String(theoryText)
+    .split(/\n+/)
+    .map((line) => line.replace(/\*\*/g, '').trim())
+    .filter(Boolean)
+
+  return {
+    ...base,
+    title: lessonMeta.value?.title || base.title,
+    level: lessonMeta.value?.level || base.level,
+    sections: [
+      {
+        heading: 'Правило текущего урока',
+        body: paragraphs,
+        examples: []
+      },
+      ...(base.sections || [])
+    ]
+  }
+})
+
 function normalizeOptions(raw) {
-  if (Array.isArray(raw)) return raw.map((option) => String(option))
+  if (Array.isArray(raw)) return raw.map(String)
   if (typeof raw === 'string') {
     try {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) return parsed.map((option) => String(option))
-      if (parsed && typeof parsed === 'object') return parsed
-    } catch (e) {
+      return parsed
+    } catch {
       return raw.split(',').map((part) => part.trim()).filter(Boolean)
     }
   }
@@ -546,61 +675,47 @@ function normalizeQuestion(rawQuestion) {
     prompt: String(rawQuestion.prompt || ''),
     question_type: String(rawQuestion.question_type || rawQuestion.type || 'choice').toLowerCase(),
     options: normalizeOptions(rawQuestion.options ?? rawQuestion.options_json),
-    correct_answer: rawQuestion.correct_answer ?? rawQuestion.correctAnswer ?? null
+    correct_answer: rawQuestion.correct_answer ?? rawQuestion.correctAnswer ?? ''
   }
-}
-
-function fallbackQuestions() {
-  const level = props.lesson?.level || 'A1'
-  const orderIndex = Number(props.lesson?.order_index || 1)
-  const curated = lessonsData.find(
-    (lesson) => lesson.level === level && Number(lesson.order_index) === orderIndex
-  )
-
-  if (Array.isArray(curated?.questions) && curated.questions.length) return curated.questions
-  if (Array.isArray(props.lesson?.questions) && props.lesson.questions.length) return props.lesson.questions
-
-  return []
 }
 
 async function loadQuestions() {
   loading.value = true
   loadError.value = ''
 
-  let serverQuestions = []
   try {
-    const { data } = await apiClient.get(`/api/lessons/${props.lesson.id}/study`, { timeout: 8000 })
+    const { data } = await apiClient.get(`/api/lessons/${props.lesson.id}/study`, {
+      params: props.preview ? { preview: true } : undefined,
+      timeout: 8000
+    })
     lessonMeta.value = data || null
-    if (Array.isArray(data?.questions)) {
-      serverQuestions = data.questions.filter((item) => item && item.prompt)
+    const serverQuestions = Array.isArray(data?.questions) ? data.questions.filter((item) => item && item.prompt) : []
+    questions.value = serverQuestions.map(normalizeQuestion)
+
+    if (!questions.value.length) {
+      loadError.value = 'В этом уроке пока нет вопросов. Преподаватель может добавить их в Мастерской.'
+    } else {
+      currentIndex.value = 0
+      resetForQuestion()
     }
   } catch (error) {
-    console.warn('[QuizScreen] Study endpoint unavailable, using curated fallback:', error?.message || error)
+    console.error('[QuizScreen] Ошибка загрузки урока:', error)
+    loadError.value = error.response?.data?.detail || 'Не удалось загрузить задания урока с сервера.'
+  } finally {
+    loading.value = false
   }
-
-  const source = serverQuestions.length ? serverQuestions : fallbackQuestions()
-  questions.value = source.map(normalizeQuestion)
-  loading.value = false
-
-  if (!questions.value.length) {
-    loadError.value = 'Для этой карточки пока нет упражнений. Завершите предыдущие этапы или обновите дорожку.'
-    return
-  }
-
-  currentIndex.value = 0
-  resetForQuestion()
 }
 
 function resetForQuestion() {
   selectedAnswer.value = ''
+  listeningAnswer.value = ''
   builderWords.value = []
   checkResult.value = null
   isChecking.value = false
-  networkError.value = false
   matchPairs.value = []
 
   nextTick(() => {
-    if (isSpelling.value || (isDialogue.value && !hasDialogueOptions.value)) {
+    if (isTranslation.value || (isQa.value && qaChoices.value.length === 0)) {
       answerInput.value?.focus?.()
     }
   })
@@ -609,7 +724,6 @@ function resetForQuestion() {
 function handleChoiceUpdate(value) {
   if (isChecking.value) return
   selectedAnswer.value = value
-  networkError.value = false
   if (checkResult.value && !checkResult.value.is_correct) checkResult.value = null
   playSound('select')
 }
@@ -617,112 +731,55 @@ function handleChoiceUpdate(value) {
 function handleMatchUpdate(pairs) {
   if (isChecking.value) return
   matchPairs.value = Array.isArray(pairs) ? pairs : []
-  clearWrongResult()
+  if (checkResult.value && !checkResult.value.is_correct) checkResult.value = null
 }
 
 function handleBuilderUpdate(words) {
   builderWords.value = Array.isArray(words) ? words : []
-  networkError.value = false
   if (checkResult.value && !checkResult.value.is_correct) checkResult.value = null
 }
 
 function handleInput() {
-  networkError.value = false
   if (checkResult.value && !checkResult.value.is_correct) checkResult.value = null
 }
 
 function handleEnter() {
-  if (checkResult.value?.is_correct) {
-    nextQuestion()
-  } else if (checkResult.value && !checkResult.value.is_correct) {
-    retryQuestion()
-  } else if (canCheck.value) {
-    submitAnswer()
-  }
+  if (checkResult.value?.is_correct) nextQuestion()
+  else if (checkResult.value && !checkResult.value.is_correct) retryQuestion()
+  else if (canCheck.value) submitAnswer()
 }
 
 function speakPrompt(text, rate = 1) {
-  const phrase = text || question.value?.prompt || ''
-  if (!phrase) return
-  speakText(phrase, rate)
+  if (text) speakText(text, rate)
 }
 
-function getCorrectAnswer(q) {
-  if (!q) return ''
-  if (q.correct_answer) return String(q.correct_answer)
+function handleListeningResult(res) {
+  checkResult.value = res
+  if (res.is_network_error) return
 
-  if (String(q.question_type).toLowerCase() === 'match' && q.options && typeof q.options === 'object' && !Array.isArray(q.options)) {
-    return Object.entries(q.options)
-      .map(([key, value]) => `${key}:${value}`)
-      .join(', ')
+  if (res.is_correct) {
+    combo.value += 1
+    const mult = combo.value >= 4 ? 2.0 : combo.value >= 2 ? 1.5 : 1.0
+    const xpGain = Math.round(Number(res.earned_xp || 15) * mult)
+    sessionXp.value += xpGain
+    if (!props.preview) playerStore.addXp(xpGain)
+    playSound('correct')
+    nextTick(() => feedbackSheet.value?.focusAction?.())
+  } else {
+    combo.value = 0
+    errorsCount.value += 1
+    if (!props.preview && typeof res.lives_left === 'number') {
+      lives.value = res.lives_left
+      playerStore.setLives(res.lives_left)
+    }
+    playSound('wrong')
   }
-
-  return ''
 }
 
-function normalizeText(value) {
-  return String(value ?? '')
-    .normalize('NFKC')
-    .replace(/[«»""'`]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
-}
-
-function cleanSentence(value) {
-  return normalizeText(value)
-    .replace(/[^\p{L}\p{N}\s]/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function parseMatchSet(value) {
-  return new Set(
-    String(value ?? '')
-      .split(',')
-      .map((pair) => pair.trim())
-      .filter(Boolean)
-      .map((pair) => normalizeText(pair))
-  )
-}
-
-function setsEqual(first, second) {
-  if (first.size !== second.size) return false
-  for (const item of first) {
-    if (!second.has(item)) return false
-  }
-  return true
-}
-
-function compareAnswer(q, answer) {
-  const correct = getCorrectAnswer(q)
-  if (!correct) return false
-
-  const type = String(q.question_type).toLowerCase()
-
-  if (type === 'builder') {
-    return cleanSentence(answer) === cleanSentence(correct)
-  }
-
-  if (type === 'match') {
-    return setsEqual(parseMatchSet(answer), parseMatchSet(correct))
-  }
-
-  return normalizeText(answer) === normalizeText(correct)
-}
-
-function localCheckResult(answer) {
-  const q = question.value
-  const correct = getCorrectAnswer(q)
-  const isCorrect = compareAnswer(q, answer)
-
-  return {
-    is_correct: isCorrect,
-    earned_xp: isCorrect ? 15 : 0,
-    correct_answer: correct,
-    message: isCorrect
-      ? 'Верно! Заклинание сработало. +15 XP'
-      : `Неверно. Эталон: «${correct || '—'}». Потеряно 1 ❤️`
+function handleLivesRefilled(data) {
+  if (data?.lives !== undefined) {
+    lives.value = data.lives
+    playerStore.setLives(data.lives)
   }
 }
 
@@ -735,128 +792,103 @@ async function submitAnswer() {
   }
 
   isChecking.value = true
-  networkError.value = false
-
   const q = question.value
   const answer = currentAnswer.value
-  // Для пар «слово → перевод» эталон выводится прямо из options,
-  // поэтому проверка работает и без обращения к серверу.
-  const requiresServer = Boolean(q?.id) && !getCorrectAnswer(q)
-  let result = null
 
-  if (requiresServer) {
-    try {
-      const { data } = await apiClient.post(
-        `/api/lessons/${props.lesson.id}/check-answer`,
-        { question_id: q.id, user_answer: answer },
-        { timeout: 8000 }
-      )
+  try {
+    const { data } = await apiClient.post(
+      `/api/lessons/${props.lesson.id}/check-answer`,
+      { question_id: q.id, user_answer: answer, preview: props.preview },
+      { timeout: 8000 }
+    )
 
-      result = {
-        is_correct: Boolean(data?.is_correct),
-        earned_xp: Number(data?.earned_xp ?? 0),
-        correct_answer: data?.correct_answer || '',
-        message: data?.message || ''
-      }
+    checkResult.value = data
 
-      if (typeof data?.lives_left === 'number') {
-        lives.value = data.lives_left
-        playerStore.setLives(data.lives_left)
-      }
-    } catch (error) {
-      console.warn('[QuizScreen] check-answer unavailable:', error?.message || error)
-      networkError.value = true
-      result = {
-        is_correct: false,
-        is_network_error: true,
-        message: 'Сервер проверки недоступен. Жизнь не списана — проверьте соединение и попробуйте ещё раз.'
-      }
+    if (typeof data?.lives_left === 'number' && !props.preview) {
+      lives.value = data.lives_left
+      playerStore.setLives(data.lives_left)
     }
-  } else {
-    result = localCheckResult(answer)
-  }
 
-  if (!result.is_network_error) {
-    if (result.is_correct) {
-      sessionXp.value += Number(result.earned_xp ?? 15)
+    if (data?.is_correct) {
+      combo.value += 1
+      const mult = combo.value >= 4 ? 2.0 : combo.value >= 2 ? 1.5 : 1.0
+      const xpGain = Math.round(Number(data.earned_xp ?? 15) * mult)
+      sessionXp.value += xpGain
+      if (!props.preview) playerStore.addXp(xpGain)
       playSound('correct')
+      nextTick(() => feedbackSheet.value?.focusAction?.())
     } else {
+      combo.value = 0
       errorsCount.value += 1
-      if (!requiresServer) {
-        lives.value = Math.max(0, lives.value - 1)
-        playerStore.setLives(lives.value)
-      }
       playSound('wrong')
     }
-  }
-
-  checkResult.value = result
-  isChecking.value = false
-
-  if (result.is_correct) {
-    nextTick(() => feedbackSheet.value?.focusAction?.())
+  } catch (error) {
+    console.warn('[QuizScreen] check-answer error:', error?.message || error)
+    checkResult.value = {
+      is_correct: false,
+      is_network_error: true,
+      message: 'Сервер проверки недоступен. Жизнь не списана — повторите попытку.'
+    }
+  } finally {
+    isChecking.value = false
   }
 }
 
 function retryQuestion() {
   if (checkResult.value?.is_correct) return
-  const wasNetworkError = checkResult.value?.is_network_error
+  const wasNet = checkResult.value?.is_network_error
   checkResult.value = null
-  networkError.value = false
-  if (!wasNetworkError && (isChoiceType.value || hasDialogueOptions.value)) {
+  if (!wasNet && (isChoiceType.value || (isQa.value && qaChoices.value.length > 0))) {
     selectedAnswer.value = ''
   }
 }
 
 function nextQuestion() {
   if (!checkResult.value?.is_correct) return
-
   if (currentIndex.value < questions.value.length - 1) {
     currentIndex.value += 1
     resetForQuestion()
     return
   }
-
   finishLesson()
 }
 
 async function finishLesson() {
   finished.value = true
-
-  const baseXp = 100
-  const penaltyXp = Math.min(100, errorsCount.value * 10)
+  const baseXp = lessonMeta.value?.xp_reward || props.lesson?.xp_reward || 100
+  const penaltyXp = Math.min(baseXp, errorsCount.value * 10)
   const localEarnedXp = Math.max(20, baseXp - penaltyXp)
 
   let serverSummary = null
   try {
     const { data } = await apiClient.post(
       `/api/lessons/${props.lesson.id}/complete`,
-      { errors_count: errorsCount.value },
+      { errors_count: errorsCount.value, preview: props.preview },
       { timeout: 8000 }
     )
     serverSummary = data
-
-    if (typeof data?.total_xp === 'number') playerStore.setXp(data.total_xp)
-    if (typeof data?.streak_days === 'number') playerStore.setStreak(data.streak_days)
-    playerStore.setLives(lives.value)
+    if (!props.preview) {
+      if (typeof data?.total_xp === 'number') playerStore.setXp(data.total_xp)
+      if (typeof data?.streak_days === 'number') playerStore.setStreak(data.streak_days)
+      playerStore.setLives(lives.value)
+    }
   } catch (error) {
-    console.warn('[QuizScreen] complete endpoint unavailable, local summary used:', error?.message || error)
+    console.warn('[QuizScreen] complete endpoint warning:', error?.message || error)
   }
-
-  const earnedXp = Number(serverSummary?.earned_xp ?? localEarnedXp)
 
   summary.value = {
     baseXp,
     penaltyXp,
-    earnedXp,
-    totalXp: Number(serverSummary?.total_xp ?? (Number(playerStore.xp || 0) + earnedXp)),
+    earnedXp: Number(serverSummary?.earned_xp ?? localEarnedXp),
+    totalXp: Number(serverSummary?.total_xp ?? playerStore.xp ?? localEarnedXp),
     streakDays: Number(serverSummary?.streak_days ?? playerStore.streakDays ?? 0),
     lives: lives.value,
     maxLives: 5,
     errorsCount: errorsCount.value,
+    totalQuestions: questions.value.length,
     newAchievements: Array.isArray(serverSummary?.new_achievements) ? serverSummary.new_achievements : [],
     isRepeated: Boolean(serverSummary?.is_repeated),
-    message: serverSummary?.message || (serverSummary ? '' : 'Сводка рассчитана локально: сервер завершения урока недоступен.')
+    message: serverSummary?.message || ''
   }
 
   playSound('fanfare')
@@ -864,7 +896,7 @@ async function finishLesson() {
 }
 
 function requestExit() {
-  if (finished.value) {
+  if (finished.value || props.preview) {
     emit('close')
     return
   }
@@ -889,11 +921,6 @@ function primaryAction() {
   nextQuestion()
 }
 
-function clearWrongResult() {
-  networkError.value = false
-  if (checkResult.value && !checkResult.value.is_correct) checkResult.value = null
-}
-
 function onKeydown(event) {
   if (showExitConfirm.value) {
     if (event.key === 'Escape') {
@@ -902,7 +929,6 @@ function onKeydown(event) {
     }
     return
   }
-
   if (loading.value || finished.value || !question.value) return
 
   const tagName = String(event.target?.tagName || '').toUpperCase()
@@ -922,7 +948,7 @@ function onKeydown(event) {
     return
   }
 
-  if ((isChoiceType.value || hasDialogueOptions.value) && /^[1-9]$/.test(event.key)) {
+  if ((isChoiceType.value || (isQa.value && qaChoices.value.length > 0)) && /^[1-9]$/.test(event.key)) {
     const index = Number(event.key) - 1
     const option = arrayOptions.value[index]
     if (option !== undefined) handleChoiceUpdate(option)
@@ -946,82 +972,83 @@ onUnmounted(() => {
 .quiz-scene {
   background-color: #070403;
   background-image:
-    linear-gradient(180deg, rgba(7, 4, 1, 0.82) 0%, rgba(9, 5, 2, 0.72) 42%, rgba(4, 2, 1, 0.94) 100%),
+    linear-gradient(180deg, rgba(7, 4, 1, 0.85) 0%, rgba(9, 5, 2, 0.78) 45%, rgba(4, 2, 1, 0.96) 100%),
     url('/tavern_bg.jpg');
   background-position: center;
   background-size: cover;
   isolation: isolate;
 }
 
-.quiz-scene::before {
+.duolingo-tavern-frame::before {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 12%, rgba(245, 158, 11, 0.14) 0%, transparent 52%),
-    radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, 0.6) 0%, transparent 70%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.012) 0px,
-      rgba(255, 255, 255, 0.012) 1px,
-      transparent 1px,
-      transparent 7px
-    );
-}
-
-.quiz-scene::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 160px 40px rgba(0, 0, 0, 0.72);
-}
-
-.question-plaque::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.07), transparent 38%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.016) 0px,
-      rgba(255, 255, 255, 0.016) 1px,
-      transparent 1px,
-      transparent 5px
-    );
-}
-
-.question-plaque::after {
-  content: '';
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.35), transparent);
+  inset: 5px;
+  border-radius: 22px;
+  border: 1px solid rgba(245, 158, 11, 0.16);
   pointer-events: none;
 }
 
-.spell-input::selection {
-  background: rgba(245, 158, 11, 0.35);
+.frame-rivet {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #b45309 70%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.goblin-anim-idle img {
+  animation: goblinIdle 3.8s ease-in-out infinite;
+}
+.goblin-anim-happy img {
+  animation: goblinHappy 0.7s ease-in-out 2;
+}
+.goblin-anim-almost img {
+  animation: goblinWink 0.8s ease-in-out 1;
+}
+.goblin-anim-angry img {
+  animation: goblinAngry 0.45s ease-in-out 2;
+}
+
+@keyframes goblinIdle {
+  0%, 100% { transform: scale(1.1) translateY(0); }
+  50% { transform: scale(1.12) translateY(-2px); }
+}
+@keyframes goblinHappy {
+  0%, 100% { transform: scale(1.1) translateY(0) rotate(0deg); }
+  40% { transform: scale(1.16) translateY(-4px) rotate(-3deg); }
+  70% { transform: scale(1.14) translateY(-1px) rotate(3deg); }
+}
+@keyframes goblinWink {
+  0%, 100% { transform: scale(1.1) rotate(0deg); }
+  50% { transform: scale(1.15) rotate(4deg); }
+}
+@keyframes goblinAngry {
+  0%, 100% { transform: scale(1.1) translateX(0); }
+  25% { transform: scale(1.12) translateX(-3px); }
+  75% { transform: scale(1.12) translateX(3px); }
+}
+
+.animate-frame-shake {
+  animation: frameShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes frameShake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
 }
 
 .quiz-card-enter-active,
 .quiz-card-leave-active {
   transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
-
 .quiz-card-enter-from {
   opacity: 0;
   transform: translateY(14px) scale(0.985);
 }
-
 .quiz-card-leave-to {
   opacity: 0;
   transform: translateY(-10px) scale(0.99);
@@ -1031,22 +1058,8 @@ onUnmounted(() => {
 .confirm-fade-leave-active {
   transition: opacity 0.2s ease;
 }
-
 .confirm-fade-enter-from,
 .confirm-fade-leave-to {
   opacity: 0;
-}
-
-.loading-plaque {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .quiz-card-enter-active,
-  .quiz-card-leave-active,
-  .confirm-fade-enter-active,
-  .confirm-fade-leave-active {
-    transition-duration: 0.01ms !important;
-  }
 }
 </style>

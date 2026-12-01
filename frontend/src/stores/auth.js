@@ -65,7 +65,7 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * Вход в систему (POST /api/auth/login)
    */
-  async function login(email, password, preferredRole = 'student') {
+  async function login(email, password) {
     isLoading.value = true
     authError.value = null
     try {
@@ -80,28 +80,18 @@ export const useAuthStore = defineStore('auth', () => {
         id: data.user_id || 1,
         email: data.email || email,
         username: email.split('@')[0],
-        role: data.role || preferredRole,
+        role: data.role || 'student',
         lives: 5,
         xp: 0,
-        streak_days: 1
+        streak_days: 0
       }
 
       setSession(receivedToken, receivedUser)
       return { success: true, user: receivedUser }
     } catch (err) {
       console.warn('[AuthStore] Login failed against backend API:', err)
-      const errorMsg = err.response?.data?.detail || err.validationMessage || err.message || 'Ошибка входа'
+      const errorMsg = err.response?.data?.detail || err.validationMessage || err.message || 'Неверный email или пароль'
       authError.value = errorMsg
-
-      // В случае сбоя сети / работы в офлайн-режиме учебного стенда создаем устойчивую локальную сессию
-      if (err.networkError || !err.response) {
-        console.info('[AuthStore] Сервер недоступен. Активирована автономная сессия для стенда.')
-        const offlineUser = _createOfflineFallbackUser(email, preferredRole)
-        const mockToken = 'mock_jwt_session_' + btoa(JSON.stringify({ sub: offlineUser.email, role: offlineUser.role, iat: Date.now() }))
-        setSession(mockToken, offlineUser)
-        return { success: true, user: offlineUser, offline: true }
-      }
-
       throw new Error(errorMsg)
     } finally {
       isLoading.value = false
@@ -122,22 +112,16 @@ export const useAuthStore = defineStore('auth', () => {
         role: role
       })
 
-      const registeredUser = response.data
-      // После успешной регистрации сразу авторизуем
-      return await login(email, password, role)
+      const data = response.data
+      if (data?.access_token && data?.user) {
+        setSession(data.access_token, data.user)
+        return { success: true, user: data.user }
+      }
+      return await login(email, password)
     } catch (err) {
       console.warn('[AuthStore] Registration failed:', err)
       const errorMsg = err.response?.data?.detail || err.validationMessage || err.message || 'Ошибка регистрации'
       authError.value = errorMsg
-
-      // Офлайн-фоллбек
-      if (err.networkError || !err.response) {
-        const offlineUser = _createOfflineFallbackUser(email, role, username)
-        const mockToken = 'mock_jwt_session_' + btoa(JSON.stringify({ sub: offlineUser.email, role: offlineUser.role }))
-        setSession(mockToken, offlineUser)
-        return { success: true, user: offlineUser, offline: true }
-      }
-
       throw new Error(errorMsg)
     } finally {
       isLoading.value = false

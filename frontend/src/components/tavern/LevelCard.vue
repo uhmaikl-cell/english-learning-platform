@@ -89,8 +89,8 @@ const tilt = computed(() => [-2.4, 1.8, -1.2, 2.2, -1.8][props.index % 5])
 
 @media (min-width: 640px) {
   .level-card {
-    width: 120px;
-    height: 178px;
+    width: 108px;
+    height: 170px;
   }
 }
 
