@@ -3,11 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#150c06" />
+    <meta name="theme-color" content="#1c0f06" />
     <meta name="description" content="EngTruck — интерактивная RPG-платформа изучения английского языка (A1–C2)" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+
+    <!-- Ключевые ассеты таверны: не даём сцене «мигнуть» при первом рендере -->
+    <link rel="preload" as="image" href="/assets/locations/tavern_indoor.jpg" />
+    <link rel="preload" as="image" href="/assets/locations/tavern_festival.jpg" />
+    <link rel="preload" as="image" href="/assets/goblin_idle.png" />
+    <link rel="preload" as="image" href="/assets/goblin_tease.png" />
     <title>EngTruck — Интерактивная платформа английского языка</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -1,7 +1,44 @@
 <template>
-  <div class="home-tavern-scene relative min-h-screen w-full overflow-x-hidden pb-16 md:pb-10">
+  <div
+    class="home-tavern-scene relative min-h-screen w-full overflow-x-clip pb-16 md:pb-12"
+    :class="uiStore.isFestival ? 'location-festival' : 'location-indoor'"
+    :style="{ '--tavern-accent': uiStore.currentTavern.accent, '--tavern-accent-soft': uiStore.currentTavern.accentSoft }"
+  >
+    <!-- ═══ ЖИВОЙ ФОН ТАВЕРНЫ: две локации с плавным crossfade ═══ -->
+    <div class="tavern-backdrop" aria-hidden="true">
+      <img
+        v-for="location in uiStore.tavernLocations"
+        :key="location.id"
+        :src="location.src"
+        alt=""
+        class="tavern-backdrop__img"
+        :class="{ 'is-visible': uiStore.tavernLocation === location.id }"
+        draggable="false"
+      />
+      <span class="tavern-backdrop__warmth"></span>
+      <span class="tavern-backdrop__vignette"></span>
+      <span class="tavern-fire-glow"></span>
+      <span class="tavern-festival-magic"></span>
+
+      <!-- Золотые искорки и пылинки -->
+      <span
+        v-for="ember in embers"
+        :key="ember.id"
+        class="tavern-ember"
+        :style="{
+          left: `${ember.left}%`,
+          width: `${ember.size}px`,
+          height: `${ember.size}px`,
+          animationDelay: `${ember.delay}s`,
+          animationDuration: `${ember.duration}s`,
+          '--drift': `${ember.drift}px`
+        }"
+      ></span>
+    </div>
+
     <!-- Прозрачный верхний оверлей: логотип слева, меню преподавателя и аккаунт справа -->
     <TavernTopBar />
+
 
     <!-- Атмосферные слои поверх фоновой сцены -->
     <div class="scene-atmosphere pointer-events-none" aria-hidden="true">
@@ -11,11 +48,11 @@
       <span class="scene-depth"></span>
     </div>
 
-    <div class="relative z-10 mx-auto w-full max-w-6xl px-3 sm:px-6">
+    <div class="relative z-10 mx-auto w-full max-w-[1380px] px-3 sm:px-6">
       <!-- ═══════════════════════════════════════════════════════════
            ШАГ 5.5: ГЛОБАЛЬНОЕ ОБЪЯВЛЕНИЕ ПРЕПОДАВАТЕЛЯ (БАННЕР ДНЯ)
            ═══════════════════════════════════════════════════════════ -->
-      <div class="pt-[72px] sm:pt-[86px]">
+      <div class="pt-[88px] sm:pt-[104px]">
         <Transition name="greeting-fade">
           <div
             v-if="visibleAnnouncement"
@@ -50,15 +87,19 @@
            ═══════════════════════════════════════════════════════════ -->
       <section class="tavern-stage relative flex flex-col justify-end">
         <div
-          class="hero-grid relative z-10 grid items-end gap-1 md:gap-2"
-          :class="isGreetingDismissed ? 'md:grid-cols-[1fr_auto]' : 'md:grid-cols-[1.05fr_0.95fr]'"
+          class="hero-grid relative z-10 grid items-end gap-2 md:gap-4"
+          :class="
+            isGreetingDismissed
+              ? 'min-h-[200px] sm:min-h-[245px] md:min-h-[270px] md:grid-cols-[1fr_auto]'
+              : 'md:grid-cols-[1.05fr_0.95fr]'
+          "
         >
           <!-- Приветственный блок с кнопкой закрытия (Шаг 1) -->
           <Transition name="greeting-fade" mode="out-in">
             <div
               v-if="!isGreetingDismissed"
               key="greeting-open"
-              class="hero-copy relative min-w-0 rounded-2xl border border-amber-500/25 bg-black/25 px-3 pt-3 pb-4 backdrop-blur-[2px] sm:px-5 sm:pt-4 sm:pb-8 md:pb-12"
+              class="hero-copy relative min-w-0 rounded-2xl border border-amber-400/40 px-3 pt-3 pb-4 backdrop-blur-[3px] sm:px-5 sm:pt-4 sm:pb-8 md:pb-12"
             >
               <!-- Кнопка закрытия в правом верхнем углу в стиле фэнтези -->
               <button
@@ -137,7 +178,7 @@
             <div
               v-else
               key="greeting-closed"
-              class="hero-compact flex flex-wrap items-center gap-2 pb-6 sm:pb-10"
+              class="hero-compact flex flex-wrap items-center gap-2.5 self-end pb-10 sm:pb-14 md:pb-16"
             >
               <span class="hero-stat">❤️ {{ playerStore.lives }}</span>
               <span class="hero-stat">⭐ {{ playerStore.xp }} XP</span>
@@ -161,10 +202,13 @@
             </div>
           </Transition>
 
-          <!-- Гоблин за стойкой -->
-          <div class="goblin-slot relative z-0 flex justify-center md:justify-end md:pr-3">
+          <!-- Гоблин за стойкой: кликните 5 раз — будет рожица -->
+          <div
+            class="goblin-slot relative z-0 flex justify-center md:justify-end md:pr-4"
+            :class="{ 'pt-6 sm:pt-8': isGreetingDismissed && !visibleAnnouncement }"
+          >
             <div class="goblin-frame">
-              <GoblinBarkeep :mood="goblinMood" />
+              <GoblinBarkeep :mood="goblinMood" @roast="handleGoblinRoast" />
             </div>
           </div>
         </div>
@@ -175,13 +219,14 @@
         <div class="tavern-counter relative z-20">
           <span class="counter-edge" aria-hidden="true"></span>
 
-          <div class="props-row mx-auto grid w-full grid-cols-[48px_minmax(0,1fr)_48px] items-end gap-1.5 px-1 pb-2 pt-3 sm:grid-cols-[100px_minmax(0,1fr)_100px] sm:gap-3 sm:px-3 md:grid-cols-[112px_minmax(0,1fr)_112px]">
+          <div class="props-row mx-auto grid w-full grid-cols-[60px_minmax(0,1fr)_60px] items-end gap-1.5 px-1.5 pb-2 pt-3 sm:grid-cols-[108px_minmax(0,1fr)_108px] sm:gap-2.5 sm:px-3 md:grid-cols-[120px_minmax(0,1fr)_120px] lg:grid-cols-[136px_minmax(0,1fr)_136px] xl:grid-cols-[148px_minmax(0,1fr)_148px]">
             <GrimoireProp @open="openGrimoire" />
 
             <div class="min-w-0 pb-0.5">
               <LevelDeck
                 :levels="roadmapStore.levels"
                 :active-level="roadmapStore.activeLevel"
+                :progress-percent="roadmapStore.progressPercent"
                 @select-level="handleLevelChange"
               />
             </div>
@@ -240,7 +285,7 @@
           <span class="plaque-line"></span>
           <span class="flex items-center gap-2 whitespace-nowrap">
             <span class="text-[11px] text-amber-400 sm:text-sm">⚜</span>
-            <span>Карты испытаний · {{ roadmapStore.activeLevel }}</span>
+            <span>Карты испытаний · {{ roadmapStore.activeLevel }} · {{ roadmapStore.totalCount }} карт</span>
             <span class="text-[11px] text-amber-400 sm:text-sm">⚜</span>
           </span>
           <span class="plaque-line"></span>
@@ -314,6 +359,21 @@
       </div>
     </Transition>
 
+    <!-- Пасхальный тост: трактирщик раззадорен -->
+    <Transition name="toast-rise">
+      <div
+        v-if="goblinToast"
+        class="pointer-events-none fixed bottom-32 left-1/2 z-[401] w-[min(92vw,440px)] -translate-x-1/2 rounded-2xl border border-amber-300/70 bg-[linear-gradient(180deg,rgba(92,46,20,.98),rgba(30,14,5,.99))] px-4 py-3 text-center text-[12px] font-black text-amber-50 shadow-[0_24px_60px_rgba(0,0,0,.8),0_0_30px_-6px_rgba(255,217,112,.75)] sm:bottom-10"
+        role="status"
+      >
+        <span class="mr-1.5 text-base">🎭</span>
+        Вы раззадорили трактирщика!
+        <span class="mt-1 block text-[10px] font-semibold text-amber-200/70">
+          Гримток показывает язык. Ещё немного — и он спрячет словарь.
+        </span>
+      </div>
+    </Transition>
+
     <Teleport to="body">
       <!-- Полноэкранное игровое испытание (обычный урок) -->
       <QuizScreen
@@ -365,14 +425,16 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import apiClient from '../api/axios'
 import { useAuthStore } from '../stores/auth'
 import { usePlayerStore } from '../stores/player'
 import { useRoadmapStore } from '../stores/roadmap'
+import { useUiStore } from '../stores/ui'
 import { useSound } from '../composables/useSound'
 import { useTicTacToe } from '../composables/useTicTacToe'
+import { preloadGoblinSprites } from '../composables/useGoblinSprite'
 import { goblinQuotes } from '../data/goblinLore'
 import TavernTopBar from '../components/tavern/TavernTopBar.vue'
 import GoblinBarkeep from '../components/tavern/GoblinBarkeep.vue'
@@ -389,7 +451,21 @@ const router = useRouter()
 const authStore = useAuthStore()
 const playerStore = usePlayerStore()
 const roadmapStore = useRoadmapStore()
+const uiStore = useUiStore()
 const { playSound } = useSound()
+
+/**
+ * 16 искорок с детерминированными параметрами: разлетаются вверх,
+ * мерцают и слегка дрейфуют. Чистый CSS, без requestAnimationFrame.
+ */
+const embers = Array.from({ length: 16 }, (_, i) => ({
+  id: i,
+  left: 5 + ((i * 37) % 90),
+  size: 2 + (i % 3),
+  delay: (i * 0.47) % 7,
+  duration: 6.5 + (i % 5) * 1.25,
+  drift: (i % 2 === 0 ? 1 : -1) * (8 + ((i * 5) % 26))
+}))
 
 const activeQuizLesson = ref(null)
 const activeComicLesson = ref(null)
@@ -397,6 +473,14 @@ const activeBossLesson = ref(null)
 const tipIndex = ref(0)
 const showTicTacToe = ref(false)
 const tttNotice = ref('')
+const goblinToast = ref('')
+let goblinToastTimer = null
+
+function handleGoblinRoast() {
+  goblinToast.value = '1'
+  clearTimeout(goblinToastTimer)
+  goblinToastTimer = setTimeout(() => { goblinToast.value = '' }, 5000)
+}
 
 // ── ШАГ 1: Закрываемое приветствие с сохранением в localStorage по user.id / email ──
 const userStorageKey = computed(() => {
@@ -576,6 +660,7 @@ function handleQuizClose() {
 async function handleQuizCompleted() {
   await Promise.allSettled([
     roadmapStore.fetchRoadmap(roadmapStore.activeLevel),
+    roadmapStore.fetchLevelSummaries(),
     playerStore.fetchProfile()
   ])
 }
@@ -617,23 +702,50 @@ async function handleBossClose(outcome) {
 onMounted(async () => {
   syncGreetingState()
   syncOnboardingState()
+  preloadGoblinSprites()
   await Promise.allSettled([
+    roadmapStore.fetchLevelSummaries(),
     roadmapStore.fetchRoadmap(roadmapStore.activeLevel),
     fetchAnnouncement(),
     playerStore.fetchProfile()
   ])
+})
+
+onUnmounted(() => {
+  clearTimeout(goblinToastTimer)
 })
 </script>
 
 <style scoped>
 /* ═══ Сцена ═══════════════════════════════════════════════════════ */
 .tavern-stage {
-  --counter-overlap: clamp(26px, 5.4vw, 68px);
+  --counter-overlap: clamp(24px, 4.4vw, 54px);
   min-height: auto;
 }
 
 .hero-copy {
   margin-bottom: calc(var(--counter-overlap) + 10px);
+  background:
+    linear-gradient(180deg, rgba(74, 40, 16, 0.62) 0%, rgba(36, 19, 8, 0.58) 100%);
+  box-shadow:
+    0 24px 50px -24px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 236, 170, 0.22),
+    0 0 40px -22px rgba(255, 191, 36, 0.55);
+}
+
+.location-festival .hero-copy {
+  background:
+    linear-gradient(180deg, rgba(34, 44, 50, 0.62) 0%, rgba(28, 22, 38, 0.6) 100%);
+  box-shadow:
+    0 24px 50px -24px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(204, 251, 241, 0.24),
+    0 0 44px -20px rgba(94, 234, 212, 0.5);
+}
+
+.location-festival .tavern-title {
+  text-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.85),
+    0 0 26px rgba(94, 234, 212, 0.22);
 }
 
 .greeting-fade-enter-active,
@@ -652,6 +764,131 @@ onMounted(async () => {
   inset: 0;
   z-index: 1;
   overflow: hidden;
+}
+
+/* ═══ Фоновая сцена: две локации с crossfade 500 ms ═══════════════ */
+.tavern-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #2a1709;
+}
+
+.tavern-backdrop__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 500ms ease, transform 1400ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+  user-select: none;
+}
+
+.tavern-backdrop__img.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Тёплое золотистое дыхание камина и свечей */
+.tavern-backdrop__warmth {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 62%, rgba(255, 166, 48, 0.24) 0%, rgba(245, 158, 11, 0.08) 32%, transparent 62%),
+    radial-gradient(ellipse at 78% 38%, rgba(255, 196, 70, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(255, 217, 112, 0.16) 0%, transparent 58%);
+  mix-blend-mode: screen;
+  animation: hearth-breathe 6.5s ease-in-out infinite;
+}
+
+/* Лёгкая виньетка: только по краям, центр остаётся ярким */
+.tavern-backdrop__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(20, 10, 4, 0.22) 0%, transparent 18%, transparent 72%, rgba(20, 10, 4, 0.34) 100%),
+    radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(20, 10, 4, 0.26) 100%);
+}
+
+/* Отдельный пульсирующий огонь камина */
+.tavern-fire-glow {
+  position: absolute;
+  left: 11%;
+  bottom: 22%;
+  width: min(34vw, 430px);
+  height: min(34vw, 430px);
+  transform: translate(-50%, 50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 176, 32, 0.42) 0%, rgba(245, 120, 11, 0.15) 38%, transparent 70%);
+  filter: blur(12px);
+  animation: hearth-breathe 4.8s ease-in-out infinite;
+}
+
+.location-festival .tavern-fire-glow {
+  left: 50%;
+  bottom: 30%;
+  background: radial-gradient(circle, rgba(255, 170, 40, 0.4) 0%, rgba(255, 120, 30, 0.16) 40%, transparent 70%);
+  animation-duration: 6.2s;
+}
+
+/* Бирюзово-фиолетовая магия фонариков для ночной локации */
+.tavern-festival-magic {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 82% 8%, rgba(94, 234, 212, 0.28) 0%, transparent 42%),
+    radial-gradient(ellipse at 12% 16%, rgba(167, 139, 250, 0.24) 0%, transparent 44%),
+    radial-gradient(ellipse at 50% 100%, rgba(129, 140, 248, 0.16) 0%, transparent 55%);
+  mix-blend-mode: screen;
+  transition: opacity 700ms ease;
+  animation: festival-shimmer 9s ease-in-out infinite;
+}
+
+.location-festival .tavern-festival-magic {
+  opacity: 1;
+}
+
+/* 16 золотых искорок */
+.tavern-ember {
+  position: absolute;
+  bottom: -14px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 40% 35%, #fffbe0 0%, #ffd970 52%, rgba(245, 158, 11, 0) 100%);
+  box-shadow: 0 0 9px rgba(255, 217, 112, 0.9);
+  opacity: 0;
+  animation-name: ember-rise;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+.location-festival .tavern-ember {
+  background: radial-gradient(circle at 40% 35%, #ffffff 0%, #99f6e4 48%, rgba(94, 234, 212, 0) 100%);
+  box-shadow: 0 0 10px rgba(153, 246, 228, 0.85);
+}
+
+@keyframes ember-rise {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.6); }
+  12% { opacity: 0.9; }
+  72% { opacity: 0.55; }
+  100% { opacity: 0; transform: translate3d(var(--drift, 12px), -104vh, 0) scale(0.35); }
+}
+
+@keyframes hearth-breathe {
+  0%, 100% { opacity: 0.78; }
+  42% { opacity: 1; }
+  68% { opacity: 0.85; }
+}
+
+@keyframes festival-shimmer {
+  0%, 100% { filter: hue-rotate(0deg) brightness(1); }
+  50% { filter: hue-rotate(12deg) brightness(1.08); }
 }
 
 .torch {
@@ -699,8 +936,8 @@ onMounted(async () => {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(3, 2, 1, 0.55) 0%, transparent 24%, transparent 62%, rgba(3, 2, 1, 0.5) 100%),
-    radial-gradient(ellipse at 50% 48%, transparent 40%, rgba(0, 0, 0, 0.35) 100%);
+    linear-gradient(180deg, rgba(20, 10, 4, 0.28) 0%, transparent 20%, transparent 70%, rgba(20, 10, 4, 0.3) 100%),
+    radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(20, 10, 4, 0.22) 100%);
 }
 
 .tavern-title {
@@ -717,14 +954,24 @@ onMounted(async () => {
   align-items: center;
   gap: 0.32rem;
   border-radius: 999px;
-  border: 1px solid rgba(180, 83, 9, 0.5);
-  background: rgba(10, 6, 3, 0.55);
+  border: 1px solid rgba(245, 185, 66, 0.62);
+  background:
+    linear-gradient(180deg, rgba(92, 46, 20, 0.75), rgba(36, 19, 8, 0.72));
   padding: 0.26rem 0.6rem;
   font-size: 11px;
   font-weight: 800;
-  color: #fcd34d;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(4px);
+  color: #ffd970;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 4px 10px -4px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(6px);
+}
+
+.location-festival .hero-stat {
+  border-color: rgba(94, 234, 212, 0.5);
+  color: #ccfbf1;
+  background:
+    linear-gradient(180deg, rgba(32, 58, 68, 0.72), rgba(32, 22, 52, 0.74));
 }
 
 .hero-stat-label {
@@ -732,16 +979,16 @@ onMounted(async () => {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(253, 230, 138, 0.45);
+  color: rgba(255, 236, 180, 0.62);
 }
 
 .goblin-slot {
   position: relative;
-  filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 20px 30px rgba(40, 18, 4, 0.45));
 }
 
 .goblin-frame {
-  width: clamp(146px, 23vw, 292px);
+  width: clamp(142px, 19.5vw, 260px);
   aspect-ratio: 3 / 4;
 }
 
@@ -749,21 +996,31 @@ onMounted(async () => {
   position: relative;
   margin-top: calc(-1 * var(--counter-overlap));
   border-radius: 20px 20px 12px 12px;
-  border: 1px solid rgba(120, 53, 15, 0.75);
+  border: 1px solid rgba(190, 120, 45, 0.85);
   background:
-    linear-gradient(180deg, rgba(255, 226, 150, 0.16) 0%, rgba(0, 0, 0, 0) 10%),
+    linear-gradient(180deg, rgba(255, 226, 150, 0.26) 0%, rgba(0, 0, 0, 0) 12%),
     repeating-linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.22) 0px,
-      rgba(0, 0, 0, 0.22) 1px,
+      rgba(60, 22, 6, 0.2) 0px,
+      rgba(60, 22, 6, 0.2) 1px,
       transparent 1px,
       transparent 78px
     ),
-    linear-gradient(180deg, #4a2610 0%, #331a09 22%, #24120a 58%, #140a04 100%);
+    linear-gradient(180deg, #7a3f16 0%, #5c2e14 24%, #3d1c0a 62%, #241006 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 232, 170, 0.26),
-    inset 0 -20px 28px rgba(0, 0, 0, 0.55),
-    0 26px 46px -22px rgba(0, 0, 0, 0.95);
+    inset 0 2px 0 rgba(255, 236, 170, 0.38),
+    inset 0 -20px 28px rgba(30, 12, 4, 0.5),
+    0 26px 46px -22px rgba(0, 0, 0, 0.85),
+    0 0 40px -24px rgba(255, 191, 36, 0.65);
+}
+
+.location-festival .tavern-counter {
+  border-color: rgba(94, 234, 212, 0.4);
+  box-shadow:
+    inset 0 2px 0 rgba(204, 251, 241, 0.32),
+    inset 0 -20px 28px rgba(20, 14, 30, 0.5),
+    0 26px 46px -22px rgba(0, 0, 0, 0.85),
+    0 0 42px -22px rgba(94, 234, 212, 0.55);
 }
 
 .counter-edge {
@@ -773,8 +1030,8 @@ onMounted(async () => {
   top: -5px;
   height: 9px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #8a4517 0%, #43200a 68%, rgba(20, 10, 4, 0) 100%);
-  box-shadow: 0 7px 16px rgba(0, 0, 0, 0.72);
+  background: linear-gradient(180deg, #c47a2a 0%, #7a3f16 55%, rgba(40, 20, 8, 0) 100%);
+  box-shadow: 0 7px 16px rgba(0, 0, 0, 0.55);
   pointer-events: none;
 }
 
@@ -806,21 +1063,42 @@ onMounted(async () => {
 .lessons-board {
   position: relative;
   border-radius: 1.5rem;
-  border: 1px solid rgba(120, 53, 15, 0.65);
+  border: 1px solid rgba(190, 120, 45, 0.7);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.09) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 196, 70, 0.2) 0%, transparent 58%),
     repeating-linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.16) 0px,
-      rgba(0, 0, 0, 0.16) 1px,
+      rgba(60, 22, 6, 0.14) 0px,
+      rgba(60, 22, 6, 0.14) 1px,
       transparent 1px,
       transparent 64px
     ),
-    linear-gradient(180deg, rgba(32, 19, 10, 0.94) 0%, rgba(14, 8, 4, 0.97) 100%);
+    linear-gradient(180deg, rgba(74, 38, 16, 0.88) 0%, rgba(42, 21, 9, 0.92) 100%);
   padding: 0.7rem 0.6rem 0.9rem;
   box-shadow:
-    0 30px 60px -28px rgba(0, 0, 0, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    0 30px 60px -28px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(255, 236, 170, 0.2),
+    0 0 46px -26px rgba(255, 191, 36, 0.7);
+  backdrop-filter: blur(7px);
+}
+
+.location-festival .lessons-board {
+  border-color: rgba(94, 234, 212, 0.45);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(94, 234, 212, 0.16) 0%, transparent 58%),
+    radial-gradient(ellipse at 90% 10%, rgba(167, 139, 250, 0.14) 0%, transparent 50%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(40, 24, 14, 0.14) 0px,
+      rgba(40, 24, 14, 0.14) 1px,
+      transparent 1px,
+      transparent 64px
+    ),
+    linear-gradient(180deg, rgba(48, 36, 34, 0.9) 0%, rgba(28, 22, 26, 0.94) 100%);
+  box-shadow:
+    0 30px 60px -28px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(204, 251, 241, 0.22),
+    0 0 52px -24px rgba(94, 234, 212, 0.65);
 }
 
 .lessons-board::before {
@@ -828,7 +1106,7 @@ onMounted(async () => {
   position: absolute;
   inset: 5px;
   border-radius: 1.25rem;
-  border: 1px solid rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(255, 217, 112, 0.16);
   pointer-events: none;
 }
 
@@ -933,8 +1211,18 @@ onMounted(async () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .torch {
+  .torch,
+  .tavern-backdrop__warmth,
+  .tavern-fire-glow,
+  .tavern-festival-magic,
+  .tavern-ember {
     animation: none;
+  }
+  .tavern-ember {
+    opacity: 0.55;
+  }
+  .tavern-backdrop__img {
+    transition: opacity 0.01ms;
   }
   .deck-swap-enter-active,
   .deck-swap-leave-active,

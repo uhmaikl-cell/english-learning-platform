@@ -100,6 +100,14 @@ function playPreset(ctx, preset) {
     tone(ctx, { freq: 392, duration: 0.16, type: 'sine', gain: 0.14 })
     tone(ctx, { freq: 587.33, start: 0.12, duration: 0.18, type: 'sine', gain: 0.14 })
     tone(ctx, { freq: 783.99, start: 0.24, duration: 0.34, type: 'triangle', gain: 0.14 })
+  } else if (preset === 'tease') {
+    // Озорная «дразнилка» трактирщика: пружинистый подскок и носовой перелив.
+    // Короткая, мультяшная, но не громче остальных UI-звуков.
+    tone(ctx, { freq: 720, duration: 0.09, type: 'square', gain: 0.055, slideTo: 960 })
+    tone(ctx, { freq: 1080, start: 0.08, duration: 0.11, type: 'triangle', gain: 0.12, slideTo: 1440 })
+    tone(ctx, { freq: 1440, start: 0.18, duration: 0.12, type: 'sine', gain: 0.1, slideTo: 880 })
+    tone(ctx, { freq: 620, start: 0.29, duration: 0.18, type: 'triangle', gain: 0.11, slideTo: 1240 })
+    tone(ctx, { freq: 310, start: 0.02, duration: 0.22, type: 'sawtooth', gain: 0.035, slideTo: 420 })
   }
 }
 

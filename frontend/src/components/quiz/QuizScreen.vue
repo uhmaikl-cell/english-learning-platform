@@ -29,9 +29,9 @@
     />
 
     <!-- Рабочая область -->
-    <main class="relative z-10 flex-1 overflow-y-auto overscroll-contain">
+    <main class="relative z-10 flex flex-1 flex-col overflow-y-auto overscroll-contain">
       <!-- Загрузка -->
-      <div v-if="loading" class="mx-auto w-full max-w-3xl px-4 pb-44 pt-8 sm:px-6">
+      <div v-if="loading" class="mx-auto w-full max-w-[1480px] px-3 pb-40 pt-8 sm:px-6 lg:px-10">
         <div class="rounded-3xl border border-amber-700/45 bg-black/40 p-6 sm:p-8">
           <div class="mb-4 h-7 w-2/3 animate-pulse rounded-lg bg-amber-800/30"></div>
           <div class="mb-2 h-4 w-1/2 animate-pulse rounded bg-amber-800/20"></div>
@@ -72,19 +72,19 @@
       />
 
       <!-- ═════════════════════════════════════════════════════════════
-           ЦЕНТРИРОВАННАЯ ИГРОВАЯ РАМКА DUOLINGO + ГОБЛИН-НАСТАВНИК
+           ПОЛНОЭКРАННАЯ ИГРОВАЯ РАМКА + ГОБЛИН-НАСТАВНИК ГРИМТОК
            ═════════════════════════════════════════════════════════════ -->
-      <div v-else-if="question" class="mx-auto w-full max-w-3xl px-3 pb-52 pt-2 sm:px-6 sm:pt-3">
+      <div v-else-if="question" class="mx-auto flex w-full max-w-[1480px] flex-1 flex-col px-3 pb-36 pt-2 sm:px-6 lg:px-10 sm:pb-40 sm:pt-3">
         <!-- Верхняя плашка над рамкой: тема и кнопка теории -->
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-          <div class="flex min-w-0 items-center gap-1.5">
-            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-950/65 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-amber-300 sm:text-[10px]">
+        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex min-w-0 items-center gap-2">
+            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-950/65 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-amber-300 sm:text-xs">
               <span>{{ typeMeta.icon }}</span>
               <span>{{ typeMeta.label }}</span>
             </span>
             <button
               type="button"
-              class="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-400/35 bg-sky-950/50 px-2.5 py-1 text-[9px] font-bold text-sky-200 transition hover:border-sky-300 hover:bg-sky-900/60 active:scale-95 sm:text-[10px]"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-950/50 px-3 py-1 text-[10px] font-bold text-sky-200 transition hover:border-sky-300 hover:bg-sky-900/60 active:scale-95 sm:text-xs"
               aria-label="Открыть грамматическую справку"
               @click="showGrammar = true"
             >
@@ -93,7 +93,7 @@
             </button>
           </div>
 
-          <span class="min-w-0 max-w-full truncate text-[9px] font-bold uppercase tracking-wider text-amber-200/50 sm:max-w-[260px] sm:text-[10px]">
+          <span class="min-w-0 max-w-full truncate text-[10px] font-bold uppercase tracking-wider text-amber-200/60 sm:max-w-[380px] sm:text-xs">
             {{ lessonMeta?.level || lesson?.level || 'A1' }} · {{ lessonMeta?.title || lesson?.title }}
           </span>
         </div>
@@ -101,207 +101,208 @@
         <Transition name="quiz-card" mode="out-in">
           <section
             :key="questionKey"
-            class="duolingo-tavern-frame relative overflow-hidden rounded-[28px] border-2 bg-[linear-gradient(180deg,rgba(44,27,15,0.96)_0%,rgba(24,14,8,0.98)_55%,rgba(12,7,4,0.99)_100%)] px-3.5 py-4 shadow-[0_26px_70px_-16px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-300 sm:px-6 sm:py-6"
+            class="duolingo-tavern-frame relative flex flex-1 flex-col overflow-hidden rounded-[28px] border-2 bg-[linear-gradient(180deg,rgba(44,27,15,0.96)_0%,rgba(24,14,8,0.98)_55%,rgba(12,7,4,0.99)_100%)] px-4 py-4 shadow-[0_26px_70px_-16px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-300 sm:px-7 sm:py-6 lg:px-10 lg:py-8"
             :class="frameGlowClass"
           >
             <!-- Угловые декоративные заклепки рамки -->
-            <span class="frame-rivet left-2.5 top-2.5" aria-hidden="true"></span>
-            <span class="frame-rivet right-2.5 top-2.5" aria-hidden="true"></span>
-            <span class="frame-rivet bottom-2.5 left-2.5" aria-hidden="true"></span>
-            <span class="frame-rivet bottom-2.5 right-2.5" aria-hidden="true"></span>
+            <span class="frame-rivet left-3 top-3" aria-hidden="true"></span>
+            <span class="frame-rivet right-3 top-3" aria-hidden="true"></span>
+            <span class="frame-rivet bottom-3 left-3" aria-hidden="true"></span>
+            <span class="frame-rivet bottom-3 right-3" aria-hidden="true"></span>
 
-            <!-- ═══ ВЕРХНЯЯ ЧАСТЬ РАМКИ: МЕДАЛЬОН ГОБЛИНА + SPEECH BUBBLE ═══ -->
-            <div class="relative z-10 mb-4 flex items-start gap-3 rounded-2xl border border-amber-700/45 bg-black/35 p-3 sm:items-center sm:gap-4 sm:p-3.5">
-              <!-- Портрет Гримтока в медальоне -->
+            <!-- Адаптивная сетка: слева/сверху полный гоблин без рамки, справа облачко речи и задание -->
+            <div class="relative z-10 grid flex-1 grid-cols-[92px_minmax(0,1fr)] items-start gap-x-3.5 gap-y-4 sm:grid-cols-[128px_minmax(0,1fr)] sm:gap-x-5 sm:gap-y-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 xl:grid-cols-[270px_minmax(0,1fr)]">
+              <!-- Гримток во весь рост (прозрачный спрайт без кружка и фона) -->
               <div
-                class="goblin-medallion relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/70 bg-[radial-gradient(circle_at_35%_25%,#78350f,#1c0f06)] shadow-[0_0_20px_rgba(245,158,11,0.35)] sm:h-16 sm:w-16"
+                class="goblin-stage col-start-1 row-start-1 flex items-center justify-center self-center lg:row-span-2 lg:h-full lg:items-end"
                 :class="`goblin-anim-${goblinMood}`"
               >
                 <img
                   :src="goblinPortraitSrc"
                   alt="Гримток"
-                  class="h-full w-full object-cover object-top scale-110 select-none"
+                  class="h-28 w-auto select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.88)] sm:h-36 lg:h-[300px] xl:h-[340px]"
                   draggable="false"
                 />
               </div>
 
-              <!-- Диалоговое облачко гоблина -->
-              <div class="speech-bubble relative min-w-0 flex-1 rounded-2xl border border-amber-500/30 bg-[linear-gradient(180deg,rgba(46,28,14,0.85),rgba(24,14,7,0.92))] px-3.5 py-2.5">
-                <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-['Cinzel',serif] text-[10px] font-black uppercase tracking-wider text-amber-300">
+              <!-- Диалоговое облачко Гримтока (увеличенный шрифт, без лишних сердечек/звёзд) -->
+              <div class="speech-bubble col-start-2 row-start-1 min-w-0 self-center rounded-2xl border border-amber-500/35 bg-[linear-gradient(180deg,rgba(46,28,14,0.88),rgba(24,14,7,0.94))] px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:px-6 sm:py-4">
+                <div class="mb-1.5 flex items-center gap-2">
+                  <span class="font-['Cinzel',serif] text-xs font-black uppercase tracking-wider text-amber-300 sm:text-sm">
                     Гримток · Наставник
                   </span>
-                  <span
-                    class="rounded-full border border-amber-500/30 bg-black/40 px-2 py-0.5 text-[9px] font-bold text-amber-300/90"
-                    :title="`Сложность задания: ${question.difficulty || 1} из 5`"
-                  >
-                    Сл. {{ question.difficulty || 1 }}/5 · {{ difficultyStars }}
-                  </span>
                 </div>
-                <p class="break-words text-xs font-medium leading-relaxed text-amber-100/90 [overflow-wrap:anywhere] sm:text-[13px]">
+                <p class="break-words text-[15px] font-semibold leading-relaxed text-amber-50 [overflow-wrap:anywhere] sm:text-lg xl:text-xl">
                   {{ goblinSpeech }}
                 </p>
               </div>
-            </div>
 
-            <!-- ═══ ФОРМУЛИРОВКА ЗАДАНИЯ ═══ -->
-            <div class="relative z-10 mb-4 sm:mb-5">
-              <p class="mb-1 font-['Cinzel',serif] text-[9px] font-black uppercase tracking-[0.22em] text-amber-400/60">
-                Задание {{ currentIndex + 1 }} из {{ total }}
-              </p>
-              <h1 class="break-words font-['Cinzel',serif] text-[16px] font-black leading-snug text-amber-50 drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] [overflow-wrap:anywhere] sm:text-[20px]">
-                {{ question.prompt }}
-              </h1>
-            </div>
+              <!-- Основная область задания (растянута по высоте и ширине) -->
+              <div class="col-span-2 flex min-w-0 flex-col justify-start lg:col-span-1 lg:col-start-2 lg:row-start-2">
+                <!-- ═══ ФОРМУЛИРОВКА ЗАДАНИЯ ═══ -->
+                <div class="mb-5 sm:mb-6">
+                  <p class="mb-1.5 font-['Cinzel',serif] text-[10px] font-black uppercase tracking-[0.22em] text-amber-400/65 sm:text-xs">
+                    Задание {{ currentIndex + 1 }} из {{ total }}
+                  </p>
+                  <h1 class="break-words font-['Cinzel',serif] text-lg font-black leading-snug text-amber-50 drop-shadow-[0_2px_6px_rgba(0,0,0,.8)] [overflow-wrap:anywhere] sm:text-2xl xl:text-[26px]">
+                    {{ question.prompt }}
+                  </h1>
+                </div>
 
-            <!-- ═══ ИГРОВАЯ МЕХАНИКА (6 ТИПОВ) ═══ -->
-            <div class="relative z-10 min-h-[28vh]">
-              <!-- 1. LISTENING (Аудирование + SpeechSynthesis fallback + 0.75x + comprehension) -->
-              <ListeningQuiz
-                v-if="questionType === 'listening'"
-                ref="listeningRef"
-                :question="question"
-                :preview="preview"
-                :disabled="Boolean(checkResult?.is_correct) || isChecking"
-                @answer-change="(val) => { listeningAnswer = val }"
-                @check="handleListeningResult"
-              />
+                <!-- ═══ ИГРОВАЯ МЕХАНИКА (6 ТИПОВ) ═══ -->
+                <div class="flex flex-1 flex-col justify-center">
+                  <!-- 1. LISTENING (Аудирование + SpeechSynthesis fallback + 0.75x + comprehension) -->
+                  <ListeningQuiz
+                    v-if="questionType === 'listening'"
+                    ref="listeningRef"
+                    :question="question"
+                    :preview="preview"
+                    :disabled="Boolean(checkResult?.is_correct) || isChecking"
+                    @answer-change="handleListeningAnswerChange"
+                    @checking="handleListeningChecking"
+                    @check="handleListeningResult"
+                  />
 
-              <!-- 2. CHOICE (Выбор ответа) -->
-              <div v-else-if="isChoiceType" class="space-y-3">
-                <QuizChoice
-                  :options="arrayOptions"
-                  :model-value="selectedAnswer"
-                  :disabled="Boolean(checkResult?.is_correct) || isChecking"
-                  :status="choiceStatus"
-                  :correct-answer="correctAnswer"
-                  @update:model-value="handleChoiceUpdate"
-                />
-              </div>
+                  <!-- 2. CHOICE (Выбор ответа) -->
+                  <div v-else-if="isChoiceType" class="space-y-3">
+                    <QuizChoice
+                      :options="arrayOptions"
+                      :model-value="selectedAnswer"
+                      :disabled="Boolean(checkResult?.is_correct) || isChecking"
+                      :status="choiceStatus"
+                      :correct-answer="correctAnswer"
+                      @update:model-value="handleChoiceUpdate"
+                    />
+                  </div>
 
-              <!-- 3. BUILDER (Сборка предложения с дистракторами) -->
-              <SentenceBuilder
-                v-else-if="isBuilder"
-                :options="arrayOptions"
-                :model-value="builderWords"
-                :disabled="Boolean(checkResult?.is_correct) || isChecking"
-                :status="builderStatus"
-                :reset-key="questionKey"
-                @update:model-value="handleBuilderUpdate"
-              />
+                  <!-- 3. BUILDER (Сборка предложения с дистракторами) -->
+                  <SentenceBuilder
+                    v-else-if="isBuilder"
+                    :options="arrayOptions"
+                    :model-value="builderWords"
+                    :disabled="Boolean(checkResult?.is_correct) || isChecking"
+                    :status="builderStatus"
+                    :reset-key="questionKey"
+                    @update:model-value="handleBuilderUpdate"
+                  />
 
-              <!-- 4. TRANSLATION (Перевод целого предложения RU->EN / EN->RU, + spelling fallback) -->
-              <div v-else-if="isTranslation" class="space-y-3">
-                <div class="rounded-2xl border border-amber-700/50 bg-[linear-gradient(180deg,rgba(30,18,9,.92),rgba(13,8,4,.96))] px-4 py-4 shadow-inner">
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                      <p class="text-[9px] font-black uppercase tracking-[0.2em] text-amber-400/65">
-                        {{ translationDirection }} · Нечёткая проверка опечаток (≥85%)
-                      </p>
-                      <p v-if="question.russian_word" class="mt-1 break-words font-['Cinzel',serif] text-base font-black text-amber-100 sm:text-lg">
-                        «{{ question.russian_word }}»
-                      </p>
-                      <p v-else-if="optionsObject.hint" class="mt-1 text-xs text-amber-200/70">
-                        💡 {{ optionsObject.hint }}
-                      </p>
+                  <!-- 4. TRANSLATION (Перевод целого предложения RU->EN / EN->RU, + spelling fallback) -->
+                  <div v-else-if="isTranslation" class="space-y-4">
+                    <div class="rounded-2xl border border-amber-700/50 bg-[linear-gradient(180deg,rgba(30,18,9,.92),rgba(13,8,4,.96))] px-5 py-4 shadow-inner sm:px-6 sm:py-5">
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                          <p class="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400/70 sm:text-xs">
+                            {{ translationDirection }} · Нечёткая проверка опечаток (≥85%)
+                          </p>
+                          <p v-if="question.russian_word" class="mt-1.5 break-words font-['Cinzel',serif] text-lg font-black text-amber-100 sm:text-xl xl:text-2xl">
+                            «{{ question.russian_word }}»
+                          </p>
+                          <p v-else-if="optionsObject.hint" class="mt-1.5 text-sm text-amber-200/75">
+                            💡 {{ optionsObject.hint }}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <textarea
+                      ref="answerInput"
+                      v-model="selectedAnswer"
+                      rows="3"
+                      inputmode="text"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      class="spell-input w-full resize-none rounded-2xl border-2 border-amber-800/70 bg-black/45 px-5 py-4 text-base font-bold text-amber-50 outline-none transition placeholder:text-amber-200/30 focus:border-amber-400 focus:shadow-[0_0_22px_-6px_rgba(245,158,11,.45)] disabled:opacity-70 sm:text-lg"
+                      placeholder="Введите полный перевод предложения..."
+                      :disabled="Boolean(checkResult?.is_correct) || isChecking"
+                      @input="handleInput"
+                      @keydown.enter.exact.prevent="handleEnter"
+                    ></textarea>
+
+                    <!-- Подсветка опечаток при «Почти верно» / «Неверно» -->
+                    <div
+                      v-if="checkResult?.typo_details?.length"
+                      class="rounded-xl border border-amber-500/35 bg-amber-950/40 px-4 py-2.5 text-xs text-amber-100 sm:text-sm"
+                    >
+                      <span class="font-bold text-amber-300 mr-2">
+                        {{ checkResult.is_almost_correct ? 'Детали сверки:' : 'Ошибки в словах:' }}
+                      </span>
+                      <span
+                        v-for="(t, i) in checkResult.typo_details"
+                        :key="i"
+                        class="mr-2 inline-block rounded border border-amber-600/35 bg-black/40 px-2 py-0.5 text-xs"
+                      >
+                        <span v-if="t.actual" class="text-red-300 line-through mr-1">{{ t.actual }}</span>
+                        <span v-else class="text-amber-300/80">[пропущено слово]</span>
+                        <span v-if="checkResult.is_almost_correct && t.expected" class="text-emerald-300 font-bold">→ {{ t.expected }}</span>
+                      </span>
                     </div>
                   </div>
-                </div>
 
-                <textarea
-                  ref="answerInput"
-                  v-model="selectedAnswer"
-                  rows="2"
-                  inputmode="text"
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                  class="spell-input w-full resize-none rounded-2xl border-2 border-amber-800/70 bg-black/45 px-4 py-3.5 text-sm sm:text-base font-bold text-amber-50 outline-none transition placeholder:text-amber-200/30 focus:border-amber-400 focus:shadow-[0_0_22px_-6px_rgba(245,158,11,.45)] disabled:opacity-70"
-                  placeholder="Введите полный перевод предложения..."
-                  :disabled="Boolean(checkResult?.is_correct) || isChecking"
-                  @input="handleInput"
-                  @keydown.enter.exact.prevent="handleEnter"
-                ></textarea>
+                  <!-- 5. QA / DIALOGUE (Ответ по короткому диалогу или абзацу) -->
+                  <div v-else-if="isQa" class="space-y-4">
+                    <div class="rounded-2xl border border-amber-700/50 bg-[linear-gradient(180deg,rgba(32,19,10,.94),rgba(14,8,4,.97))] p-4 shadow-inner sm:p-5">
+                      <div class="mb-2 flex items-center justify-between gap-2">
+                        <span class="font-['Cinzel',serif] text-[10px] font-black uppercase tracking-wider text-amber-400 sm:text-xs">
+                          📜 {{ question.npc_name || 'Контекст / Диалог' }}
+                        </span>
+                        <button
+                          type="button"
+                          class="rounded-lg border border-amber-700/50 bg-amber-950/55 px-3 py-1.5 text-[11px] font-bold text-amber-300 transition hover:border-amber-400 hover:text-amber-100 active:scale-95"
+                          @click="speakPrompt(qaPassageText, 0.95)"
+                        >
+                          🔊 Озвучить текст
+                        </button>
+                      </div>
+                      <p class="break-words text-sm font-medium leading-relaxed text-amber-100/90 [overflow-wrap:anywhere] sm:text-base">
+                        {{ qaPassageText }}
+                      </p>
+                    </div>
 
-                <!-- Подсветка опечаток при «Почти верно» / «Неверно» -->
-                <div
-                  v-if="checkResult?.typo_details?.length"
-                  class="rounded-xl border border-amber-500/35 bg-amber-950/40 px-3.5 py-2 text-xs text-amber-100"
-                >
-                  <span class="font-bold text-amber-300 mr-2">Детали сверки:</span>
-                  <span
-                    v-for="(t, i) in checkResult.typo_details"
-                    :key="i"
-                    class="mr-2 inline-block rounded border border-amber-600/35 bg-black/40 px-1.5 py-0.5 text-[11px]"
-                  >
-                    <span v-if="t.actual" class="text-red-300 line-through mr-1">{{ t.actual }}</span>
-                    <span v-if="t.expected" class="text-emerald-300 font-bold">→ {{ t.expected }}</span>
-                  </span>
-                </div>
-              </div>
+                    <QuizChoice
+                      v-if="qaChoices.length > 0"
+                      :options="qaChoices"
+                      :model-value="selectedAnswer"
+                      :disabled="Boolean(checkResult?.is_correct) || isChecking"
+                      :status="choiceStatus"
+                      :correct-answer="correctAnswer"
+                      layout="single"
+                      @update:model-value="handleChoiceUpdate"
+                    />
 
-              <!-- 5. QA / DIALOGUE (Ответ по короткому диалогу или абзацу) -->
-              <div v-else-if="isQa" class="space-y-3">
-                <div class="rounded-2xl border border-amber-700/50 bg-[linear-gradient(180deg,rgba(32,19,10,.94),rgba(14,8,4,.97))] p-4 shadow-inner">
-                  <div class="mb-2 flex items-center justify-between gap-2">
-                    <span class="font-['Cinzel',serif] text-[10px] font-black uppercase tracking-wider text-amber-400">
-                      📜 {{ question.npc_name || 'Контекст / Диалог' }}
-                    </span>
-                    <button
-                      type="button"
-                      class="rounded-lg border border-amber-700/50 bg-amber-950/55 px-2.5 py-1 text-[10px] font-bold text-amber-300 transition hover:border-amber-400 hover:text-amber-100 active:scale-95"
-                      @click="speakPrompt(qaPassageText, 0.95)"
-                    >
-                      🔊 Озвучить текст
-                    </button>
+                    <input
+                      v-else
+                      ref="answerInput"
+                      v-model="selectedAnswer"
+                      type="text"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      class="spell-input w-full rounded-2xl border-2 border-amber-800/70 bg-black/45 px-5 py-4 text-base font-bold text-amber-50 outline-none transition placeholder:text-amber-200/30 focus:border-amber-400 disabled:opacity-70 sm:text-lg"
+                      placeholder="Введите ответ на английском..."
+                      :disabled="Boolean(checkResult?.is_correct) || isChecking"
+                      @input="handleInput"
+                      @keyup.enter="handleEnter"
+                    />
                   </div>
-                  <p class="break-words text-xs sm:text-sm font-medium leading-relaxed text-amber-100/90 [overflow-wrap:anywhere]">
-                    {{ qaPassageText }}
-                  </p>
+
+                  <!-- 6. MATCH (Сопоставление пар) -->
+                  <WordMatch
+                    v-else-if="isMatch"
+                    :entries="matchEntries"
+                    :model-value="matchPairs"
+                    :disabled="Boolean(checkResult?.is_correct) || isChecking"
+                    :status="choiceStatus"
+                    :correct-answer="matchReference"
+                    :reset-key="questionKey"
+                    :seed="questionKey"
+                    @update:model-value="handleMatchUpdate"
+                    @paired="playSound('pair')"
+                    @unpaired="playSound('pop')"
+                  />
                 </div>
-
-                <QuizChoice
-                  v-if="qaChoices.length > 0"
-                  :options="qaChoices"
-                  :model-value="selectedAnswer"
-                  :disabled="Boolean(checkResult?.is_correct) || isChecking"
-                  :status="choiceStatus"
-                  :correct-answer="correctAnswer"
-                  layout="single"
-                  @update:model-value="handleChoiceUpdate"
-                />
-
-                <input
-                  v-else
-                  ref="answerInput"
-                  v-model="selectedAnswer"
-                  type="text"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                  class="spell-input w-full rounded-2xl border-2 border-amber-800/70 bg-black/45 px-4 py-3.5 text-sm sm:text-base font-bold text-amber-50 outline-none transition placeholder:text-amber-200/30 focus:border-amber-400 disabled:opacity-70"
-                  placeholder="Введите ответ на английском..."
-                  :disabled="Boolean(checkResult?.is_correct) || isChecking"
-                  @input="handleInput"
-                  @keyup.enter="handleEnter"
-                />
               </div>
-
-              <!-- 6. MATCH (Сопоставление пар) -->
-              <WordMatch
-                v-else-if="isMatch"
-                :entries="matchEntries"
-                :model-value="matchPairs"
-                :disabled="Boolean(checkResult?.is_correct) || isChecking"
-                :status="choiceStatus"
-                :correct-answer="matchReference"
-                :reset-key="questionKey"
-                :seed="questionKey"
-                @update:model-value="handleMatchUpdate"
-                @paired="playSound('pair')"
-                @unpaired="playSound('pop')"
-              />
             </div>
           </section>
         </Transition>
@@ -429,6 +430,7 @@ const listeningRef = ref(null)
 const feedbackSheet = ref(null)
 const showGrammar = ref(false)
 const matchPairs = ref([])
+const lastWrongSnapshot = ref('')
 
 let previousOverflow = ''
 
@@ -491,9 +493,30 @@ const matchReference = computed(() => {
 
 const builderStatus = computed(() => choiceStatus.value)
 
+function makeAnswerSnapshot() {
+  if (questionType.value === 'listening') {
+    return String(listeningRef.value?.getUserAnswer?.() ?? listeningAnswer.value ?? '').trim()
+  }
+  if (isBuilder.value) return builderWords.value.join(' ').trim()
+  if (isMatch.value) {
+    return [...matchPairs.value]
+      .map((pair) => `${pair.key}:${pair.value}`)
+      .sort()
+      .join('|')
+  }
+  return String(selectedAnswer.value || '').trim()
+}
+
+const hasWrongUnchanged = computed(() => {
+  if (!lastWrongSnapshot.value) return false
+  if (checkResult.value?.is_correct) return false
+  return makeAnswerSnapshot() === lastWrongSnapshot.value
+})
+
 const canCheck = computed(() => {
   if (!question.value || isChecking.value || finished.value) return false
   if (checkResult.value?.is_correct) return false
+  if (hasWrongUnchanged.value) return false
   if (questionType.value === 'listening') {
     return Boolean(listeningRef.value?.getUserAnswer?.()?.trim() || listeningAnswer.value.trim())
   }
@@ -522,14 +545,9 @@ const typeMeta = computed(() => {
   return map[questionType.value] || { icon: '📜', label: 'Задание' }
 })
 
-const difficultyStars = computed(() => {
-  const d = Math.max(1, Math.min(5, Number(question.value?.difficulty || 1)))
-  return '★'.repeat(d) + '☆'.repeat(5 - d)
-})
-
 // ── Интерактивный Гоблин внутри рамки ───────────────────────────────────
 const goblinMood = computed(() => {
-  if (!checkResult.value) return 'idle'
+  if (!checkResult.value) return lastWrongSnapshot.value ? 'angry' : 'idle'
   if (checkResult.value.is_almost_correct) return 'almost'
   if (checkResult.value.is_correct) return 'happy'
   return 'angry'
@@ -554,6 +572,9 @@ const frameGlowClass = computed(() => {
 const goblinSpeech = computed(() => {
   if (isChecking.value) return 'Хм, сверяю твой ответ с древними свитками гильдии...'
   if (!checkResult.value) {
+    if (lastWrongSnapshot.value) {
+      return 'Исправь ошибку и снова нажми «Проверить ответ», чтобы пойти дальше!'
+    }
     if (questionType.value === 'listening') {
       return 'Навостри уши! Нажми «Слушать» — при необходимости замедли речь кнопкой 0.75×.'
     }
@@ -581,7 +602,7 @@ const goblinSpeech = computed(() => {
     const expl = checkResult.value.explanation ? ` (${checkResult.value.explanation})` : ''
     return `${goblinPraise[idx % goblinPraise.length]}${comboMsg}${expl}`
   }
-  const expl = checkResult.value.explanation || `Обрати внимание на эталон: «${checkResult.value.correct_answer}».`
+  const expl = checkResult.value.explanation || 'Исправь ответ и нажми «Проверить ответ», чтобы пройти дальше.'
   return `${goblinGrumble[idx % goblinGrumble.length]} ${expl}`
 })
 
@@ -595,38 +616,50 @@ const feedbackState = computed(() => {
 
 const feedbackTitle = computed(() => {
   if (isChecking.value) return 'Гримток проверяет карту...'
-  if (!checkResult.value) return 'Готовы к проверке?'
+  if (!checkResult.value) {
+    return lastWrongSnapshot.value ? 'Ответ изменён — проверьте снова' : 'Готовы к проверке?'
+  }
   if (checkResult.value.is_network_error) return 'Связь с сервером прервана'
   if (checkResult.value.is_almost_correct) return 'Почти верно! Мелкая опечатка'
   if (checkResult.value.is_correct) return 'Верно! Заклинание сработало'
-  return preview ? 'Ошибка (режим предпросмотра)' : 'Ошибка! Потеряно 1 ❤️'
+  return props.preview ? 'Ошибка (режим предпросмотра)' : 'Неверно! Потеряно 1 ❤️'
 })
 
 const feedbackText = computed(() => {
   if (isChecking.value) return 'Сверяем ответ с базой знаний.'
-  if (!checkResult.value) return 'Сделайте выбор и нажмите «Проверить ответ».'
+  if (!checkResult.value) {
+    return lastWrongSnapshot.value
+      ? 'Нажмите «Проверить ответ», чтобы подтвердить правильное решение.'
+      : 'Сделайте выбор и нажмите «Проверить ответ».'
+  }
+  if (!checkResult.value.is_correct) {
+    const expl = checkResult.value.explanation ? `${checkResult.value.explanation} ` : ''
+    return `${expl}Исправьте ответ и проверьте снова, чтобы перейти к следующему вопросу.`
+  }
   return checkResult.value.explanation || checkResult.value.message || ''
 })
 
 const primaryLabel = computed(() => {
   if (isChecking.value) return 'Проверяем...'
-  if (!checkResult.value) return 'Проверить ответ'
-  if (checkResult.value.is_network_error) return 'Повторить проверку'
-  if (!checkResult.value.is_correct) return 'Исправить ответ'
-  return currentIndex.value < total.value - 1 ? 'Далее' : 'Завершить урок'
+  if (checkResult.value?.is_correct) {
+    return currentIndex.value < total.value - 1 ? 'Далее' : 'Завершить урок'
+  }
+  if (hasWrongUnchanged.value) return 'Измените ответ'
+  return 'Проверить ответ'
 })
 
 const primaryIcon = computed(() => {
-  if (!checkResult.value) return '⚜'
-  if (checkResult.value.is_network_error) return '↻'
-  if (!checkResult.value.is_correct) return '↺'
-  return currentIndex.value < total.value - 1 ? '➔' : '🏆'
+  if (checkResult.value?.is_correct) {
+    return currentIndex.value < total.value - 1 ? '➔' : '🏆'
+  }
+  if (hasWrongUnchanged.value) return '✎'
+  return '⚜'
 })
 
 const primaryDisabled = computed(() => {
   if (isChecking.value) return true
-  if (!checkResult.value) return !canCheck.value
-  return false
+  if (checkResult.value?.is_correct) return false
+  return !canCheck.value
 })
 
 // Объединяем теорию урока из БД со справкой по типу упражнения
@@ -713,6 +746,7 @@ function resetForQuestion() {
   checkResult.value = null
   isChecking.value = false
   matchPairs.value = []
+  lastWrongSnapshot.value = ''
 
   nextTick(() => {
     if (isTranslation.value || (isQa.value && qaChoices.value.length === 0)) {
@@ -743,9 +777,17 @@ function handleInput() {
   if (checkResult.value && !checkResult.value.is_correct) checkResult.value = null
 }
 
+function handleListeningAnswerChange(val) {
+  listeningAnswer.value = val
+  if (checkResult.value && !checkResult.value.is_correct) checkResult.value = null
+}
+
+function handleListeningChecking(val) {
+  isChecking.value = Boolean(val)
+}
+
 function handleEnter() {
   if (checkResult.value?.is_correct) nextQuestion()
-  else if (checkResult.value && !checkResult.value.is_correct) retryQuestion()
   else if (canCheck.value) submitAnswer()
 }
 
@@ -755,9 +797,11 @@ function speakPrompt(text, rate = 1) {
 
 function handleListeningResult(res) {
   checkResult.value = res
+  isChecking.value = false
   if (res.is_network_error) return
 
   if (res.is_correct) {
+    lastWrongSnapshot.value = ''
     combo.value += 1
     const mult = combo.value >= 4 ? 2.0 : combo.value >= 2 ? 1.5 : 1.0
     const xpGain = Math.round(Number(res.earned_xp || 15) * mult)
@@ -766,11 +810,17 @@ function handleListeningResult(res) {
     playSound('correct')
     nextTick(() => feedbackSheet.value?.focusAction?.())
   } else {
+    lastWrongSnapshot.value = makeAnswerSnapshot()
     combo.value = 0
     errorsCount.value += 1
-    if (!props.preview && typeof res.lives_left === 'number') {
-      lives.value = res.lives_left
-      playerStore.setLives(res.lives_left)
+    if (!props.preview) {
+      if (typeof res.lives_left === 'number') {
+        lives.value = res.lives_left
+        playerStore.setLives(res.lives_left)
+      } else {
+        lives.value = Math.max(0, lives.value - 1)
+        playerStore.setLives(lives.value)
+      }
     }
     playSound('wrong')
   }
@@ -780,6 +830,50 @@ function handleLivesRefilled(data) {
   if (data?.lives !== undefined) {
     lives.value = data.lives
     playerStore.setLives(data.lives)
+  }
+}
+
+function normalizeOfflineText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[^a-zа-яё0-9'\s]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function evaluateAnswerLocally(q, answer) {
+  const targetRaw = String(q?.correct_answer || '').trim()
+  const userRaw = String(answer || '').trim()
+  const type = String(q?.question_type || 'choice').toLowerCase()
+
+  let ok = false
+  if (type === 'match') {
+    const parseSet = (s) =>
+      s
+        .split(',')
+        .map((item) => item.trim().toLowerCase())
+        .filter((item) => item.includes(':'))
+        .sort()
+        .join('|')
+    ok = parseSet(userRaw) === parseSet(targetRaw)
+  } else if (type === 'builder' || ['translation', 'spelling', 'writing'].includes(type)) {
+    ok = normalizeOfflineText(userRaw) === normalizeOfflineText(targetRaw)
+  } else {
+    ok = userRaw.toLowerCase() === targetRaw.toLowerCase()
+  }
+
+  const nextLives = ok || props.preview ? lives.value : Math.max(0, lives.value - 1)
+  return {
+    is_correct: ok,
+    is_almost_correct: false,
+    similarity_percent: ok ? 100 : 0,
+    typo_details: [],
+    earned_xp: ok ? 15 : 0,
+    lives_left: nextLives,
+    correct_answer: targetRaw,
+    explanation: q?.explanation || '',
+    message: ok ? 'Верно! (+15 XP)' : 'Неверно. Исправьте ответ и проверьте снова.'
   }
 }
 
@@ -794,13 +888,22 @@ async function submitAnswer() {
   isChecking.value = true
   const q = question.value
   const answer = currentAnswer.value
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 5000)
 
   try {
-    const { data } = await apiClient.post(
-      `/api/lessons/${props.lesson.id}/check-answer`,
-      { question_id: q.id, user_answer: answer, preview: props.preview },
-      { timeout: 8000 }
-    )
+    let data
+    try {
+      const response = await apiClient.post(
+        `/api/lessons/${props.lesson.id}/check-answer`,
+        { question_id: q.id, user_answer: answer, preview: props.preview },
+        { timeout: 5000, signal: controller.signal }
+      )
+      data = response.data
+    } catch (error) {
+      console.warn('[QuizScreen] check-answer fallback to local:', error?.message || error)
+      data = evaluateAnswerLocally(q, answer)
+    }
 
     checkResult.value = data
 
@@ -810,6 +913,7 @@ async function submitAnswer() {
     }
 
     if (data?.is_correct) {
+      lastWrongSnapshot.value = ''
       combo.value += 1
       const mult = combo.value >= 4 ? 2.0 : combo.value >= 2 ? 1.5 : 1.0
       const xpGain = Math.round(Number(data.earned_xp ?? 15) * mult)
@@ -818,28 +922,14 @@ async function submitAnswer() {
       playSound('correct')
       nextTick(() => feedbackSheet.value?.focusAction?.())
     } else {
+      lastWrongSnapshot.value = makeAnswerSnapshot()
       combo.value = 0
       errorsCount.value += 1
       playSound('wrong')
     }
-  } catch (error) {
-    console.warn('[QuizScreen] check-answer error:', error?.message || error)
-    checkResult.value = {
-      is_correct: false,
-      is_network_error: true,
-      message: 'Сервер проверки недоступен. Жизнь не списана — повторите попытку.'
-    }
   } finally {
+    clearTimeout(timer)
     isChecking.value = false
-  }
-}
-
-function retryQuestion() {
-  if (checkResult.value?.is_correct) return
-  const wasNet = checkResult.value?.is_network_error
-  checkResult.value = null
-  if (!wasNet && (isChoiceType.value || (isQa.value && qaChoices.value.length > 0))) {
-    selectedAnswer.value = ''
   }
 }
 
@@ -910,15 +1000,13 @@ function confirmExit() {
 
 function primaryAction() {
   if (isChecking.value) return
-  if (!checkResult.value) {
+  if (checkResult.value?.is_correct) {
+    nextQuestion()
+    return
+  }
+  if (canCheck.value) {
     submitAnswer()
-    return
   }
-  if (!checkResult.value.is_correct) {
-    retryQuestion()
-    return
-  }
-  nextQuestion()
 }
 
 function onKeydown(event) {
@@ -943,7 +1031,6 @@ function onKeydown(event) {
   if (event.key === 'Enter') {
     event.preventDefault()
     if (checkResult.value?.is_correct) nextQuestion()
-    else if (checkResult.value && !checkResult.value.is_correct) retryQuestion()
     else if (canCheck.value) submitAnswer()
     return
   }
@@ -970,12 +1057,14 @@ onUnmounted(() => {
 
 <style scoped>
 .quiz-scene {
-  background-color: #070403;
+  background-color: #1c0f06;
   background-image:
-    linear-gradient(180deg, rgba(7, 4, 1, 0.85) 0%, rgba(9, 5, 2, 0.78) 45%, rgba(4, 2, 1, 0.96) 100%),
-    url('/tavern_bg.jpg');
+    linear-gradient(180deg, rgba(24, 12, 5, 0.62) 0%, rgba(20, 10, 4, 0.72) 48%, rgba(12, 6, 2, 0.86) 100%),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 196, 70, 0.18) 0%, transparent 55%),
+    url('/assets/locations/tavern_indoor.jpg');
   background-position: center;
   background-size: cover;
+  background-attachment: fixed;
   isolation: isolate;
 }
 
@@ -1013,22 +1102,22 @@ onUnmounted(() => {
 }
 
 @keyframes goblinIdle {
-  0%, 100% { transform: scale(1.1) translateY(0); }
-  50% { transform: scale(1.12) translateY(-2px); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 @keyframes goblinHappy {
-  0%, 100% { transform: scale(1.1) translateY(0) rotate(0deg); }
-  40% { transform: scale(1.16) translateY(-4px) rotate(-3deg); }
-  70% { transform: scale(1.14) translateY(-1px) rotate(3deg); }
+  0%, 100% { transform: scale(1) translateY(0) rotate(0deg); }
+  40% { transform: scale(1.06) translateY(-6px) rotate(-2deg); }
+  70% { transform: scale(1.04) translateY(-2px) rotate(2deg); }
 }
 @keyframes goblinWink {
-  0%, 100% { transform: scale(1.1) rotate(0deg); }
-  50% { transform: scale(1.15) rotate(4deg); }
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.04) rotate(3deg); }
 }
 @keyframes goblinAngry {
-  0%, 100% { transform: scale(1.1) translateX(0); }
-  25% { transform: scale(1.12) translateX(-3px); }
-  75% { transform: scale(1.12) translateX(3px); }
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
 }
 
 .animate-frame-shake {

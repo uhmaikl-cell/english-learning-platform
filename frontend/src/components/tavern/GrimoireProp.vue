@@ -19,11 +19,11 @@
       <span class="grimoire-spark" aria-hidden="true">✦</span>
     </span>
 
-    <span class="grimoire-label mt-1.5 flex items-center gap-1 font-['Cinzel',serif] text-[8px] font-black uppercase tracking-[0.18em] text-amber-200/65 transition-colors group-hover:text-amber-100 sm:text-[9px]">
-      <span class="text-[7px] text-amber-400/70">⚜</span>
+    <span class="grimoire-label mt-1.5 flex items-center gap-1 font-['Cinzel',serif] text-[9px] font-black uppercase tracking-[0.18em] text-amber-100/85 transition-colors group-hover:text-amber-50 sm:text-[11px]">
+      <span class="text-[8px] text-amber-300">⚜</span>
       Гримуар
     </span>
-    <span class="hidden text-[8px] font-semibold text-amber-200/30 sm:block">словарь героя</span>
+    <span class="hidden text-[9px] font-semibold text-amber-100/45 sm:block">словарь героя</span>
   </button>
 </template>
 
@@ -38,11 +38,14 @@ defineEmits(['open'])
 }
 
 .grimoire-book {
-  width: clamp(48px, 9vw, 116px);
+  width: clamp(54px, 10.4vw, 150px);
   aspect-ratio: 1 / 0.86;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease;
   transform-origin: bottom center;
-  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.85));
+  filter:
+    drop-shadow(0 10px 16px rgba(40, 18, 4, 0.7))
+    drop-shadow(0 0 2px rgba(255, 217, 112, 0.55))
+    drop-shadow(0 0 12px rgba(245, 185, 66, 0.3));
   z-index: 2;
 }
 
@@ -55,13 +58,14 @@ defineEmits(['open'])
   position: absolute;
   left: 50%;
   bottom: 16%;
-  width: 130%;
-  height: 70%;
+  width: 150%;
+  height: 80%;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 55%, rgba(251, 191, 36, 0.55), transparent 68%);
-  opacity: 0;
-  filter: blur(10px);
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(255, 217, 112, 0.62), rgba(245, 185, 66, 0.18) 46%, transparent 70%);
+  opacity: 0.38;
+  filter: blur(12px);
   transition: opacity 0.35s ease;
   pointer-events: none;
   z-index: 1;
@@ -83,8 +87,10 @@ defineEmits(['open'])
 .grimoire:focus-visible .grimoire-book {
   transform: translateY(-10px) rotate(-2.2deg) scale(1.045);
   filter:
-    drop-shadow(0 18px 24px rgba(0, 0, 0, 0.8))
-    drop-shadow(0 0 18px rgba(245, 158, 11, 0.55));
+    drop-shadow(0 18px 24px rgba(40, 18, 4, 0.65))
+    drop-shadow(0 0 3px rgba(255, 236, 170, 0.95))
+    drop-shadow(0 0 22px rgba(255, 217, 112, 0.72))
+    drop-shadow(0 0 38px rgba(245, 158, 11, 0.42));
 }
 
 .grimoire:hover .grimoire-glow,

@@ -3,7 +3,7 @@
     <!-- Мягкое затемнение под HUD, чтобы золото читалось на любой текстуре -->
     <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/95 via-[#120b06]/85 to-transparent"></div>
 
-    <div class="relative mx-auto flex w-full max-w-5xl items-center gap-2.5 px-3 pb-3 pt-3 sm:gap-4 sm:px-6 sm:pb-4 sm:pt-4">
+    <div class="relative mx-auto flex w-full max-w-[1480px] items-center gap-2.5 px-3 pb-3 pt-3 sm:gap-4 sm:px-6 lg:px-10 sm:pb-4 sm:pt-4">
       <!-- Кнопка выхода из испытания -->
       <button
         type="button"
@@ -32,7 +32,7 @@
               v-if="errors > 0"
               class="hidden rounded-full border border-red-500/25 bg-red-950/50 px-2 py-0.5 text-[9px] font-bold text-red-300/90 min-[430px]:inline"
             >
-              −{{ errors }} ❤
+              Ошибок: {{ errors }}
             </span>
           </div>
 

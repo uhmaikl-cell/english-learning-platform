@@ -3,8 +3,7 @@
 Содержит:
 - Тестовые аккаунты: student@mkp.by, teacher@mkp.by, admin@mkp.by
 - 6 уровней CEFR (A1, A2, B1, B2, C1, C2)
-- 24 насыщенных урока (по 4 урока на уровень, по 8–9 разнотипных вопросов с нарастающей сложностью 1..5)
-- 6 комиксов (comic_node) и 6 босс-файтов (boss_node)
+- 60 насыщенных уроков (ровно по 10 уроков на уровень, по 7–9 разнотипных вопросов с нарастающей сложностью 1..5)
 - 6 типов заданий: choice, match, builder (с дистракторами), translation, qa, listening
 - Достижения, начальный словарь студента и приветственное объявление таверны.
 """
@@ -26,6 +25,7 @@ from models import (
     Announcement,
 )
 from auth import get_password_hash
+from seed_extra_lessons import get_extra_lessons_by_level
 
 GREEN = "\033[92m"
 CYAN = "\033[96m"
@@ -1556,9 +1556,90 @@ def build_curriculum():
     }
 
 
+def build_full_10_lessons_curriculum():
+    """Собирает полную программу из ровно 10 уроков на каждый из 6 уровней CEFR (A1–C2 = 60 уроков)."""
+    base = build_curriculum()
+    extra = get_extra_lessons_by_level()
+
+    return {
+        "A1": [
+            base["A1"]["lessons"][0],
+            extra["A1"]["articles_numbers"],
+            extra["A1"]["family_appearance"],
+            extra["A1"]["daily_routine"],
+            base["A1"]["lessons"][3],
+            base["A1"]["lessons"][1],
+            extra["A1"]["home_prepositions"],
+            extra["A1"]["hobbies_can"],
+            base["A1"]["lessons"][2],
+            extra["A1"]["a1_final_exam"],
+        ],
+        "A2": [
+            extra["A2"]["past_regular"],
+            base["A2"]["lessons"][0],
+            base["A2"]["lessons"][3],
+            base["A2"]["lessons"][1],
+            extra["A2"]["travel_transport"],
+            base["A2"]["lessons"][2],
+            extra["A2"]["health_advice"],
+            extra["A2"]["shopping_money"],
+            extra["A2"]["past_continuous"],
+            extra["A2"]["a2_final_exam"],
+        ],
+        "B1": [
+            base["B1"]["lessons"][0],
+            extra["B1"]["life_experience"],
+            extra["B1"]["zero_first_conditionals"],
+            base["B1"]["lessons"][1],
+            base["B1"]["lessons"][2],
+            extra["B1"]["reported_speech"],
+            base["B1"]["lessons"][3],
+            extra["B1"]["work_career"],
+            extra["B1"]["modals_deduction"],
+            extra["B1"]["b1_final_exam"],
+        ],
+        "B2": [
+            extra["B2"]["past_perfect_chronology"],
+            base["B2"]["lessons"][0],
+            base["B2"]["lessons"][1],
+            base["B2"]["lessons"][2],
+            base["B2"]["lessons"][3],
+            extra["B2"]["idioms_expressions"],
+            extra["B2"]["modal_passive_complex"],
+            extra["B2"]["critical_reading"],
+            extra["B2"]["gerund_infinitive"],
+            extra["B2"]["b2_final_exam"],
+        ],
+        "C1": [
+            base["C1"]["lessons"][2],
+            base["C1"]["lessons"][0],
+            base["C1"]["lessons"][1],
+            base["C1"]["lessons"][3],
+            extra["C1"]["synonyms_connotations"],
+            extra["C1"]["advanced_phrasal_verbs"],
+            extra["C1"]["participle_clauses"],
+            extra["C1"]["diplomatic_criticism"],
+            extra["C1"]["translation_paraphrasing"],
+            extra["C1"]["c1_final_exam"],
+        ],
+        "C2": [
+            extra["C2"]["stylistic_inversion_ellipsis"],
+            base["C2"]["lessons"][1],
+            base["C2"]["lessons"][0],
+            base["C2"]["lessons"][3],
+            base["C2"]["lessons"][2],
+            extra["C2"]["archaisms_high_lexis"],
+            extra["C2"]["multilayer_syntax"],
+            extra["C2"]["subtext_analysis"],
+            extra["C2"]["simultaneous_listening"],
+            extra["C2"]["c2_final_exam"],
+        ],
+    }
+
+
 def seed_database():
     print(f"\n{BOLD}{CYAN}{'='*70}{RESET}")
-    print(f"{BOLD}{CYAN}  EngTruck: Идемпотентный Seed БД (CEFR A1–C2, 24+ уроков, Боссы){RESET}")
+    print(f"{BOLD}{CYAN}  EngTruck: Идемпотентный Seed БД (CEFR A1–C2, 60 уроков по 10 на курс){RESET}")
     print(f"{BOLD}{CYAN}{'='*70}{RESET}\n")
 
     Base.metadata.create_all(bind=engine)
@@ -1616,16 +1697,14 @@ def seed_database():
                 ach.title = title
                 ach.description = desc
 
-        # 3. Очистка устаревших/лишних опубликованных уроков (если перешли с 10-урочной схемы на 4+2 A1–C2)
-        curriculum = build_curriculum()
+        # 3. Очистка устаревших/лишних опубликованных уроков (синхронизируем ровно 10 уроков на уровень A1–C2 = 60 уроков)
+        curriculum = build_full_10_lessons_curriculum()
         # Оставляем кастомные черновики преподавателя (is_published == False), обновляем базовую сетку
         existing_lessons = db.query(Lesson).all()
         valid_pairs = set()
-        for lvl, lvl_data in curriculum.items():
-            for idx in range(1, len(lvl_data["lessons"]) + 1):
+        for lvl, lvl_lessons in curriculum.items():
+            for idx in range(1, len(lvl_lessons) + 1):
                 valid_pairs.add((lvl, idx, "lesson"))
-            valid_pairs.add((lvl, len(lvl_data["lessons"]) + 1, "comic_node"))
-            valid_pairs.add((lvl, len(lvl_data["lessons"]) + 2, "boss_node"))
 
         for old_l in existing_lessons:
             if not old_l.is_published:
@@ -1639,11 +1718,11 @@ def seed_database():
         total_questions = 0
         listening_questions = 0
 
-        for level_code, lvl_data in curriculum.items():
+        for level_code, lvl_lessons in curriculum.items():
             base_xp = LEVEL_XP.get(level_code, 100)
 
-            # Уроки (1..4)
-            for idx, l_info in enumerate(lvl_data["lessons"], start=1):
+            # Уроки (1..10)
+            for idx, l_info in enumerate(lvl_lessons, start=1):
                 lesson = (
                     db.query(Lesson)
                     .filter(
@@ -1696,58 +1775,6 @@ def seed_database():
                     total_questions += 1
                 total_lessons += 1
 
-            # Комикс (order_index = 5)
-            comic_order = len(lvl_data["lessons"]) + 1
-            comic_node = (
-                db.query(Lesson)
-                .filter(
-                    Lesson.level == level_code,
-                    Lesson.order_index == comic_order,
-                    Lesson.node_type == "comic_node",
-                )
-                .first()
-            )
-            if not comic_node:
-                comic_node = Lesson(
-                    level=level_code,
-                    order_index=comic_order,
-                    node_type="comic_node",
-                    is_published=True,
-                    title=lvl_data["comic"]["title"],
-                )
-                db.add(comic_node)
-            comic_node.title = lvl_data["comic"]["title"]
-            comic_node.description = f"Сюжетный комикс таверны по итогам уровня {level_code}"
-            comic_node.xp_reward = base_xp
-            comic_node.content_data = json.dumps(lvl_data["comic"], ensure_ascii=False)
-            total_lessons += 1
-
-            # Босс (order_index = 6)
-            boss_order = len(lvl_data["lessons"]) + 2
-            boss_node = (
-                db.query(Lesson)
-                .filter(
-                    Lesson.level == level_code,
-                    Lesson.order_index == boss_order,
-                    Lesson.node_type == "boss_node",
-                )
-                .first()
-            )
-            if not boss_node:
-                boss_node = Lesson(
-                    level=level_code,
-                    order_index=boss_order,
-                    node_type="boss_node",
-                    is_published=True,
-                    title=f"Босс {level_code}: {lvl_data['boss']['boss_name']}",
-                )
-                db.add(boss_node)
-            boss_node.title = f"Босс {level_code}: {lvl_data['boss']['boss_name']}"
-            boss_node.description = f"Финальная дуэль на время с хранителем уровня {level_code}"
-            boss_node.xp_reward = base_xp * 2
-            boss_node.content_data = json.dumps(lvl_data["boss"], ensure_ascii=False)
-            total_lessons += 1
-
         # 4. Начальные слова в словаре студента (если пусто)
         student = user_map["student@mkp.by"]
         if db.query(DictionaryWord).filter_by(user_id=student.id).count() == 0:
@@ -1767,17 +1794,23 @@ def seed_database():
                     )
                 )
 
-        # 5. Начальное объявление таверны (если ещё нет ни одного)
+        # 5. Начальное объявление таверны (или обновление устаревшего текста про 4 испытания)
+        ann_msg = "Открыты все 6 уровней CEFR от A1 до C2! Завершите 10 испытаний уровня от базовой грамматики до итогового экзамена."
         if db.query(Announcement).count() == 0:
             db.add(
                 Announcement(
                     title="Весть от трактирщика Гримтока",
-                    message="Открыты все 6 уровней CEFR от A1 до C2! Завершите 4 испытания уровня, чтобы открыть комикс и сразиться с Боссом.",
+                    message=ann_msg,
                     is_active=True,
                     author_id=user_map["teacher@mkp.by"].id,
                     updated_at=datetime.now(timezone.utc).isoformat(),
                 )
             )
+        else:
+            for existing_ann in db.query(Announcement).all():
+                if existing_ann.message and "4 испытан" in existing_ann.message:
+                    existing_ann.message = ann_msg
+                    existing_ann.updated_at = datetime.now(timezone.utc).isoformat()
 
         db.commit()
         print(f"{GREEN}✓ Успешно синхронизированы уроки (A1–C2): {total_lessons} узлов, {total_questions} вопросов ({listening_questions} аудирований).{RESET}")

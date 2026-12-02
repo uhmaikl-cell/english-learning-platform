@@ -8,7 +8,7 @@
   >
     <div class="sheet-grip mx-auto mb-2 h-1 w-10 rounded-full bg-amber-500/25 sm:hidden" aria-hidden="true"></div>
 
-    <div class="mx-auto flex w-full max-w-4xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div class="mx-auto flex w-full max-w-[1480px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div class="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-3">
         <div
           :key="state"
@@ -37,8 +37,8 @@
           </p>
 
           <p
-            v-if="(state === 'wrong' || state === 'almost') && correctAnswer"
-            class="mt-1 break-words rounded-lg border border-amber-500/25 bg-black/30 px-2.5 py-1 text-[10px] leading-snug text-amber-100/90 [overflow-wrap:anywhere] sm:text-[11px]"
+            v-if="state === 'almost' && correctAnswer"
+            class="mt-1 break-words rounded-lg border border-amber-500/25 bg-black/30 px-2.5 py-1 text-[10px] leading-snug text-amber-100/90 [overflow-wrap:anywhere] sm:text-xs"
           >
             <span class="font-bold text-amber-300">Эталон:</span> «{{ correctAnswer }}»
           </p>
@@ -46,7 +46,7 @@
           <!-- Кнопка «В словарь» в 1 клик + Кнопка «Теория» -->
           <div class="mt-2 flex flex-wrap items-center gap-2">
             <AddToDictionaryBtn
-              v-if="(state === 'correct' || state === 'almost' || state === 'wrong') && (correctAnswer || wordToSave)"
+              v-if="(state === 'correct' || state === 'almost') && (correctAnswer || wordToSave)"
               :word="wordToSave || correctAnswer"
               :translation="translationToSave || displayText"
             />

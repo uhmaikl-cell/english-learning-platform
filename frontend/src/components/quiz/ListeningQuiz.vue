@@ -125,7 +125,9 @@
           v-if="feedback && feedback.typo_details?.length"
           class="rounded-xl border border-amber-400/40 bg-amber-950/45 px-3.5 py-2.5 text-xs text-amber-100"
         >
-          <p class="font-bold text-amber-300 mb-1">Разбор опечаток:</p>
+          <p class="font-bold text-amber-300 mb-1">
+            {{ feedback.is_almost_correct ? 'Разбор опечаток:' : 'Слова с ошибками (исправьте перед повторной проверкой):' }}
+          </p>
           <div class="flex flex-wrap gap-2">
             <span
               v-for="(t, i) in feedback.typo_details"
@@ -133,7 +135,8 @@
               class="rounded-lg border border-amber-500/35 bg-black/40 px-2 py-0.5 text-[11px]"
             >
               <span v-if="t.actual" class="text-red-300 line-through mr-1">{{ t.actual }}</span>
-              <span v-if="t.expected" class="text-emerald-300 font-bold">→ {{ t.expected }}</span>
+              <span v-else class="text-amber-300/80">[пропущено слово]</span>
+              <span v-if="feedback.is_almost_correct && t.expected" class="text-emerald-300 font-bold">→ {{ t.expected }}</span>
             </span>
           </div>
         </div>
@@ -153,7 +156,7 @@ const props = defineProps({
   preview: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['check', 'answer-change'])
+const emit = defineEmits(['check', 'answer-change', 'checking'])
 
 const userAnswer = ref('')
 const isPlaying = ref(false)
@@ -287,33 +290,84 @@ function clearInput() {
   emit('answer-change', '')
 }
 
+function normalizePlainText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[^a-zа-яё0-9'\s]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function evaluateListeningFallback(userAns) {
+  const targetRaw = String(props.question?.correct_answer || '').trim()
+  const normUser = normalizePlainText(userAns)
+  const normTarget = normalizePlainText(targetRaw)
+
+  if (isComprehension.value) {
+    const ok = String(userAns || '').trim().toLowerCase() === targetRaw.toLowerCase()
+    return {
+      is_correct: ok,
+      is_almost_correct: false,
+      similarity_percent: ok ? 100 : 0,
+      typo_details: [],
+      earned_xp: ok ? 15 : 0,
+      correct_answer: targetRaw,
+      explanation: props.question?.explanation || '',
+      message: ok ? 'Верно! (+15 XP)' : 'Неверно. Прослушайте ещё раз и выберите правильный вариант.'
+    }
+  }
+
+  const ok = normUser === normTarget
+  return {
+    is_correct: ok,
+    is_almost_correct: false,
+    similarity_percent: ok ? 100 : 0,
+    typo_details: [],
+    earned_xp: ok ? 15 : 0,
+    correct_answer: targetRaw,
+    explanation: props.question?.explanation || '',
+    message: ok ? 'Идеально! (+15 XP)' : 'Неверно. Послушайте запись ещё раз и исправьте текст.'
+  }
+}
+
 async function verifyAudioAnswer() {
   if (!userAnswer.value.trim() || isChecking.value) return
   isChecking.value = true
+  emit('checking', true)
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 5000)
+
   try {
-    const { data } = await apiClient.post(`/api/questions/${props.question.id}/check-audio`, {
-      user_answer: userAnswer.value.trim(),
-      preview: props.preview
-    })
+    const { data } = await apiClient.post(
+      `/api/questions/${props.question.id}/check-audio`,
+      {
+        user_answer: userAnswer.value.trim(),
+        preview: props.preview
+      },
+      {
+        timeout: 5000,
+        signal: controller.signal
+      }
+    )
     feedback.value = data
     emit('check', data)
   } catch (err) {
-    console.error('[ListeningQuiz] Ошибка проверки:', err)
-    const fallback = {
-      is_correct: false,
-      is_almost_correct: false,
-      is_network_error: true,
-      message: 'Не удалось связаться с сервером проверки. Жизнь не списана.'
-    }
+    console.warn('[ListeningQuiz] Сервер не ответил вовремя, используем локальную сверку:', err?.message || err)
+    const fallback = evaluateListeningFallback(userAnswer.value)
+    fallback.is_offline_fallback = true
     feedback.value = fallback
     emit('check', fallback)
   } finally {
+    clearTimeout(timer)
     isChecking.value = false
+    emit('checking', false)
   }
 }
 
 function handleEnterKey() {
-  if (!props.disabled && userAnswer.value.trim()) {
+  if (!props.disabled && !isChecking.value && !feedback.value && userAnswer.value.trim()) {
     verifyAudioAnswer()
   }
 }

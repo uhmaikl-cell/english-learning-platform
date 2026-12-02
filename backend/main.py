@@ -770,6 +770,45 @@ def get_active_announcement(db: Session = Depends(get_db)):
 # Каталог и Дерево уроков (A1–C2)
 # ======================================================================
 
+@app.get("/api/levels/summary", summary="Динамическая сводка уроков и прогресса по уровням A1–C2")
+def get_levels_summary(
+    user_id: Optional[int] = Query(None),
+    current_user: Optional[models.User] = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    published_lessons = (
+        db.query(models.Lesson)
+        .filter(models.Lesson.is_published == True)
+        .order_by(models.Lesson.level, models.Lesson.order_index, models.Lesson.id)
+        .all()
+    )
+    target_user = resolve_user(db, user_id, current_user)
+    completed_ids = set()
+    if target_user:
+        completed_rows = (
+            db.query(models.Progress.lesson_id)
+            .filter(models.Progress.user_id == target_user.id, models.Progress.is_completed == True)
+            .all()
+        )
+        completed_ids = {row[0] for row in completed_rows}
+
+    summary = []
+    for code in VALID_LEVELS:
+        lvl_lessons = [l for l in published_lessons if (l.level or "").upper() == code]
+        total_cnt = len(lvl_lessons)
+        comp_cnt = sum(1 for l in lvl_lessons if l.id in completed_ids)
+        pct = min(100, round((comp_cnt / total_cnt) * 100)) if total_cnt else 0
+        xp_sum = sum(int(l.xp_reward or 100) for l in lvl_lessons)
+        summary.append({
+            "code": code,
+            "total_lessons": total_cnt,
+            "completed_lessons": comp_cnt,
+            "progress_percent": pct,
+            "total_xp": xp_sum,
+        })
+    return summary
+
+
 @app.get("/api/lessons/tree", response_model=List[LessonTreeItem])
 def get_lessons_tree(
     level: Optional[str] = Query(None, description="Фильтр по уровню: A1–C2"),

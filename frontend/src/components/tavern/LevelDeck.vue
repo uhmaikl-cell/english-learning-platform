@@ -1,20 +1,19 @@
 <template>
-  <!-- C:\Users\uhmai\OneDrive\Desktop\misha_practice\english-platform\frontend\src\components\tavern\LevelDeck.vue -->
   <div class="level-deck relative w-full min-w-0">
     <div class="mb-1.5 flex items-center justify-between gap-2 px-1">
-      <span class="flex items-center gap-1.5 font-['Cinzel',serif] text-[8px] font-black uppercase tracking-[0.22em] text-amber-300/75 sm:text-[9px]">
+      <span class="flex items-center gap-1.5 font-['Cinzel',serif] text-[8px] font-black uppercase tracking-[0.22em] text-amber-200/85 sm:text-[9px]">
         <span class="tavern-rune-dot"></span>
-        Каталог уровней
+        Каталог колод
       </span>
-      <span class="hidden text-[8px] font-bold uppercase tracking-[0.16em] text-amber-200/35 sm:inline">
+      <span class="hidden text-[8px] font-bold uppercase tracking-[0.16em] text-amber-100/45 sm:inline">
         CEFR · {{ levels.length }} колод
       </span>
     </div>
 
-    <!-- Карты разложены на стойке; на узких экранах — аккуратный свайп -->
+    <!-- Карты разложены на стойке веером; на узких экранах — аккуратный свайп -->
     <div
       ref="rowRef"
-      class="level-deck-row scrollbar-none -mx-1 flex snap-x snap-mandatory items-end gap-2 overflow-x-auto overflow-y-hidden px-1 pb-3 pt-4 sm:gap-2.5"
+      class="level-deck-row scrollbar-none flex snap-x snap-mandatory items-end gap-2 overflow-x-auto overflow-y-hidden px-2 pb-3 pt-5 sm:gap-2.5 lg:px-3"
     >
       <LevelCard
         v-for="(lvl, index) in levels"
@@ -22,12 +21,14 @@
         :level="lvl"
         :index="index"
         :active="activeLevel === lvl.id"
+        :locked="lvl.locked === true || lvl.status === 'locked'"
+        :progress-percent="activeLevel === lvl.id ? progressPercent : (lvl.progressPercent || 0)"
         @select="$emit('select-level', $event)"
       />
     </div>
 
     <!-- Тонкая подсказка о свайпе, пока колода не помещается целиком -->
-    <p class="mt-0.5 text-center text-[8px] font-semibold uppercase tracking-[0.14em] text-amber-200/30 lg:hidden">
+    <p class="mt-0.5 text-center text-[8px] font-semibold uppercase tracking-[0.14em] text-amber-100/40 min-[900px]:hidden">
       смахните колоду →
     </p>
   </div>
@@ -39,7 +40,8 @@ import LevelCard from './LevelCard.vue'
 
 const props = defineProps({
   levels: { type: Array, required: true },
-  activeLevel: { type: String, required: true }
+  activeLevel: { type: String, required: true },
+  progressPercent: { type: Number, default: 0 }
 })
 
 defineEmits(['select-level'])
@@ -87,6 +89,16 @@ watch(() => props.activeLevel, () => nextTick(() => centerActiveCard('smooth')))
   overscroll-behavior-x: contain;
 }
 
+/* Лёгкая арка: крайние карты колоды лежат чуть ниже центральных */
+.level-deck-row > :nth-child(6n + 1),
+.level-deck-row > :nth-child(6n + 6) {
+  margin-bottom: 10px;
+}
+.level-deck-row > :nth-child(6n + 2),
+.level-deck-row > :nth-child(6n + 5) {
+  margin-bottom: 4px;
+}
+
 /* safe center: если колода не помещается, она прижимается к началу,
    иначе центрирование обрезает первую карту и до неё нельзя доскроллить */
 @media (min-width: 768px) {
@@ -97,7 +109,7 @@ watch(() => props.activeLevel, () => nextTick(() => centerActiveCard('smooth')))
   /* На десктопе показываем тонкий скроллбар, если колода всё же не влезла */
   .level-deck-row.scrollbar-none {
     scrollbar-width: thin;
-    scrollbar-color: rgba(245, 158, 11, 0.55) transparent;
+    scrollbar-color: rgba(245, 185, 66, 0.65) transparent;
   }
 
   .level-deck-row.scrollbar-none::-webkit-scrollbar {
@@ -106,8 +118,21 @@ watch(() => props.activeLevel, () => nextTick(() => centerActiveCard('smooth')))
   }
 
   .level-deck-row.scrollbar-none::-webkit-scrollbar-thumb {
-    background: rgba(245, 158, 11, 0.55);
+    background: rgba(245, 185, 66, 0.65);
     border-radius: 999px;
+  }
+}
+
+@media (min-width: 900px) {
+  .level-deck-row {
+    overflow: visible;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-deck-row {
+    scroll-behavior: auto;
   }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <div class="app-wood-background min-h-screen w-full flex flex-col text-[var(--text-main)] transition-colors duration-300 relative overflow-x-hidden">
+  <div class="app-wood-background min-h-screen w-full flex flex-col text-[var(--text-main)] transition-colors duration-300 relative overflow-x-clip">
     <!-- Шапка приложения (Header). На главной экран таверны полноэкранный,
          поэтому стандартная панель скрыта — навигация идёт через сцену. -->
     <AppHeader

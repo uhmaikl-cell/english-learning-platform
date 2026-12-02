@@ -1,7 +1,7 @@
 <template>
   <div class="relative flex w-full flex-col items-center">
     <!-- Сводная карточка прогресса выбранного уровня -->
-    <div class="level-ledger relative mb-4 w-full overflow-hidden rounded-2xl border border-amber-700/40 bg-[linear-gradient(180deg,rgba(34,20,11,.82),rgba(14,8,4,.9))] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] sm:p-5">
+    <div class="level-ledger relative mb-4 w-full overflow-hidden rounded-2xl border border-amber-500/45 bg-[linear-gradient(180deg,rgba(92,46,20,.72),rgba(42,21,9,.88))] p-4 shadow-[inset_0_1px_0_rgba(255,236,170,.2),0_18px_40px_-22px_rgba(0,0,0,.8)] backdrop-blur-md sm:p-5">
       <div class="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div class="flex min-w-0 items-center gap-3">
           <!-- Гербовая печать уровня -->
@@ -59,18 +59,13 @@
       <span class="text-[11px] font-semibold">Трактирщик тасует карты с сервера FastAPI...</span>
     </div>
 
-    <!-- Интерактивная дорожка курса (Learning Path / Roadmap) -->
-    <div v-else class="relative mx-auto flex w-full max-w-4xl flex-col gap-3">
-      <!-- Декоративная направляющая линия пути -->
-      <div class="pointer-events-none absolute bottom-8 left-[27px] top-8 hidden w-[2px] bg-gradient-to-b from-amber-400/70 via-amber-700/40 to-transparent sm:block">
-        <span class="absolute inset-0 blur-[3px] bg-gradient-to-b from-amber-300/40 via-transparent to-transparent"></span>
-      </div>
-
-      <!-- Список узлов дорожки тем -->
+    <!-- Интерактивная дорожка курса (1 колонка на мобилке, 2 колонки на широких экранах) -->
+    <div v-else class="relative grid w-full grid-cols-1 gap-3.5 sm:gap-4 lg:grid-cols-2">
+      <!-- Список карточек уроков -->
       <div
         v-for="(node, index) in nodes"
         :key="node.id"
-        class="relative z-10 w-full"
+        class="relative z-10 h-full w-full"
       >
         <RoadmapNode
           :node="node"
@@ -271,10 +266,15 @@ onUnmounted(() => window.removeEventListener('keydown', handleEscape))
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 0.9rem;
-  border: 1px solid rgba(251, 191, 36, 0.5);
-  background: linear-gradient(180deg, rgba(120, 53, 15, 0.55), rgba(28, 15, 7, 0.9));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 6px 14px rgba(0, 0, 0, 0.55);
+  border-radius: 0.95rem;
+  border: 2px solid rgba(255, 236, 170, 0.7);
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 243, 196, 0.45), transparent 55%),
+    linear-gradient(180deg, #b45309 0%, #7a3f16 55%, #3d1c0a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 14px rgba(0, 0, 0, 0.55),
+    0 0 18px -4px rgba(255, 191, 36, 0.6);
 }
 
 .level-crest-icon {

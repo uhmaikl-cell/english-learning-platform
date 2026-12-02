@@ -1,43 +1,48 @@
 import goblinFallback from '../assets/goblin.png'
+import goblinTeaseFallback from '../assets/goblin_tease.png'
 
 /**
- * Спрайты трактирщика-гоблина.
+ * Спрайты трактирщика-гоблина Гримтока.
  *
- * Контракт для художника: положите PNG с прозрачным фоном в
- * `src/assets/sprites/` со следующими именами —
- *   goblin.png        — обычное состояние (idle)
- *   goblin-happy.png  — радуется (успех, победа в мини-игре)
- *   goblin-angry.png  — злится (ошибка, поражение)
- *   goblin-sad.png    — расстроен (необязательное состояние)
+ * Основные ассеты лежат в `frontend/public/assets/`:
+ *   goblin_idle.png  — добродушный трактирщик в кожаном фартуке;
+ *   goblin_tease.png — пасхалка: тянет уши и показывает язык.
  *
- * Пока файлов нет, компонент автоматически использует старый
- * `src/assets/goblin.png`, поэтому сборка не падает.
+ * Дополнительные настроения (happy / angry / sad) намеренно используют
+ * тот же яркий спрайт: характер эмоции передаётся анимацией и подсветкой,
+ * поэтому старый гоблин со скриншотов больше нигде не появляется.
  */
-const modules = import.meta.glob('../assets/sprites/*.png', {
-  eager: true,
-  query: '?url',
-  import: 'default'
-})
+const asset = (file) => `${import.meta.env.BASE_URL}assets/${file}`
 
-function spriteByName(name) {
-  const key = Object.keys(modules).find((path) => path.endsWith(`/${name}`))
-  return key ? modules[key] : ''
-}
+export const GOBLIN_IDLE_SRC = asset('goblin_idle.png')
+export const GOBLIN_TEASE_SRC = asset('goblin_tease.png')
 
-const MOOD_FILES = {
-  idle: 'goblin.png',
-  happy: 'goblin-happy.png',
-  angry: 'goblin-angry.png',
-  sad: 'goblin-sad.png'
+const SPRITES = {
+  idle: GOBLIN_IDLE_SRC,
+  tease: GOBLIN_TEASE_SRC,
+  happy: GOBLIN_IDLE_SRC,
+  angry: GOBLIN_IDLE_SRC,
+  sad: GOBLIN_IDLE_SRC,
+  almost: GOBLIN_IDLE_SRC
 }
 
 export function useGoblinSprite(mood = 'idle') {
-  const file = MOOD_FILES[mood] || MOOD_FILES.idle
-  return spriteByName(file) || goblinFallback
+  return SPRITES[mood] || goblinFallback
 }
 
 export function goblinSprite(mood = 'idle') {
   return useGoblinSprite(mood)
+}
+
+/** Мгновенная смена эмоции: прогреваем tease-спрайт ещё до первого клика. */
+export function preloadGoblinSprites() {
+  if (typeof window === 'undefined') return
+  const sources = [GOBLIN_IDLE_SRC, GOBLIN_TEASE_SRC, goblinFallback, goblinTeaseFallback]
+  for (const src of sources) {
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = src
+  }
 }
 
 export default useGoblinSprite

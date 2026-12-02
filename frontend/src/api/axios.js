@@ -5,11 +5,11 @@ import axios from 'axios'
  * Поддерживает автоматическую инъекцию Bearer JWT-токена,
  * стандартизированную обработку ошибок HTTP 4xx/5xx и централизованный перехватчик сессий.
  */
-const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '' : 'http://localhost:8000')
+const API_BASE_URL = import.meta.env.VITE_API_URL || ''
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 6000,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json'

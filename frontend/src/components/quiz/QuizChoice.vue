@@ -9,7 +9,7 @@
       v-for="(option, idx) in options"
       :key="`${idx}-${option}`"
       type="button"
-      class="quiz-option group relative flex min-h-[58px] w-full touch-manipulation select-none gap-3 overflow-hidden rounded-2xl border px-3.5 py-3 text-left transition-all duration-200 active:scale-[0.985] sm:min-h-[64px] sm:px-4"
+      class="quiz-option group relative flex min-h-[62px] w-full touch-manipulation select-none gap-3.5 overflow-hidden rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 active:scale-[0.985] sm:min-h-[72px] sm:px-5 sm:py-4"
       :class="[optionClass(option), hasLongOptions ? 'items-start' : 'items-center']"
       :disabled="isDisabled"
       role="radio"
@@ -87,9 +87,9 @@ const hasLongOptions = computed(() =>
 
 function optionTextClass(option) {
   const length = String(option).length
-  if (length > 96) return 'text-[12.5px] sm:text-[13.5px]'
-  if (length > 56) return 'text-[13px] sm:text-sm'
-  return 'text-[13.5px] sm:text-[15px]'
+  if (length > 96) return 'text-[13.5px] sm:text-[15px]'
+  if (length > 56) return 'text-[14px] sm:text-base'
+  return 'text-[15px] sm:text-[17px]'
 }
 
 const gridClass = computed(() => {
@@ -118,7 +118,7 @@ function isWrongSelected(option) {
 
 function showStateIcon(option) {
   if (props.status === 'correct') return isCorrectOption(option)
-  if (props.status === 'wrong') return isCorrectOption(option) || isWrongSelected(option)
+  if (props.status === 'wrong') return isWrongSelected(option)
   return false
 }
 
@@ -128,7 +128,7 @@ function selectOption(option) {
 }
 
 function optionClass(option) {
-  if (isCorrectOption(option) && (props.status === 'correct' || props.status === 'wrong')) {
+  if (isCorrectOption(option) && props.status === 'correct') {
     return 'border-emerald-400/90 bg-[linear-gradient(180deg,rgba(6,78,59,.85),rgba(2,44,34,.96))] text-emerald-50 shadow-[0_0_0_1px_rgba(52,211,153,.3),0_12px_28px_-12px_rgba(16,185,129,.65),inset_0_1px_0_rgba(255,255,255,.12)]'
   }
   if (isWrongSelected(option)) {
@@ -141,7 +141,7 @@ function optionClass(option) {
 }
 
 function badgeClass(option) {
-  if (isCorrectOption(option) && (props.status === 'correct' || props.status === 'wrong')) {
+  if (isCorrectOption(option) && props.status === 'correct') {
     return 'border-emerald-300/70 bg-gradient-to-br from-emerald-300 to-emerald-600 text-emerald-950 shadow-[0_0_14px_rgba(16,185,129,.45)]'
   }
   if (isWrongSelected(option)) {
@@ -154,7 +154,7 @@ function badgeClass(option) {
 }
 
 function accentClass(option) {
-  if (isCorrectOption(option) && (props.status === 'correct' || props.status === 'wrong')) {
+  if (isCorrectOption(option) && props.status === 'correct') {
     return 'bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,.9)]'
   }
   if (isWrongSelected(option)) {
@@ -167,7 +167,7 @@ function accentClass(option) {
 }
 
 function stateIconClass(option) {
-  if (isCorrectOption(option)) {
+  if (props.status === 'correct' && isCorrectOption(option)) {
     return 'bg-emerald-400/90 text-emerald-950 shadow-[0_0_14px_rgba(52,211,153,.5)]'
   }
   return 'bg-red-500/90 text-white shadow-[0_0_12px_rgba(239,68,68,.45)]'

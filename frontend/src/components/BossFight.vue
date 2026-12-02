@@ -399,7 +399,7 @@ const submitAnswerToBackend = async (userAnswer) => {
   if (token) headers['Authorization'] = `Bearer ${token}`
 
   try {
-    const API_BASE = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '' : 'http://localhost:8000')
+    const API_BASE = import.meta.env.VITE_API_URL || ''
     const res = await fetch(`${API_BASE}/api/boss/check`, {
       method: 'POST',
       headers,

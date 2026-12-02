@@ -18,7 +18,7 @@ export const useRoadmapStore = defineStore('roadmap', () => {
   const selectedLesson = ref(null)
   const showLessonSession = ref(false)
 
-  const levels = [
+  const levels = ref([
     {
       id: 'A1',
       code: 'A1',
@@ -26,16 +26,22 @@ export const useRoadmapStore = defineStore('roadmap', () => {
       subtitle: 'Приветствия, to be, быт, предлоги и планы',
       icon: '🍺',
       badge: 'Начальный',
-      totalLessons: 6
+      totalLessons: 0,
+      completedLessons: 0,
+      progressPercent: 0,
+      xpReward: 0
     },
     {
       id: 'A2',
       code: 'A2',
       name: 'Королевский Тракт',
-      subtitle: 'Past Simple, сравнения, модальные и Perfect',
+      subtitle: 'Past Simple, сравнения, модальные и планы',
       icon: '🌲',
       badge: 'Элементарный',
-      totalLessons: 6
+      totalLessons: 0,
+      completedLessons: 0,
+      progressPercent: 0,
+      xpReward: 0
     },
     {
       id: 'B1',
@@ -44,7 +50,10 @@ export const useRoadmapStore = defineStore('roadmap', () => {
       subtitle: 'Conditionals, пассив, фразовые глаголы',
       icon: '🏰',
       badge: 'Средний',
-      totalLessons: 6
+      totalLessons: 0,
+      completedLessons: 0,
+      progressPercent: 0,
+      xpReward: 0
     },
     {
       id: 'B2',
@@ -53,7 +62,10 @@ export const useRoadmapStore = defineStore('roadmap', () => {
       subtitle: 'Mixed Conditionals, инверсия, деловой стиль',
       icon: '🔮',
       badge: 'Выше среднего',
-      totalLessons: 6
+      totalLessons: 0,
+      completedLessons: 0,
+      progressPercent: 0,
+      xpReward: 0
     },
     {
       id: 'C1',
@@ -62,7 +74,10 @@ export const useRoadmapStore = defineStore('roadmap', () => {
       subtitle: 'Cleft, Subjunctive, коллокации и риторика',
       icon: '🐉',
       badge: 'Продвинутый',
-      totalLessons: 6
+      totalLessons: 0,
+      completedLessons: 0,
+      progressPercent: 0,
+      xpReward: 0
     },
     {
       id: 'C2',
@@ -71,12 +86,15 @@ export const useRoadmapStore = defineStore('roadmap', () => {
       subtitle: 'Стилистика, редкие идиомы, анализ подтекста',
       icon: '👑',
       badge: 'Мастерство',
-      totalLessons: 6
+      totalLessons: 0,
+      completedLessons: 0,
+      progressPercent: 0,
+      xpReward: 0
     }
-  ]
+  ])
 
   const currentLevelMeta = computed(() => {
-    return levels.find(l => l.id === activeLevel.value) || levels[0]
+    return levels.value.find(l => l.id === activeLevel.value) || levels.value[0]
   })
 
   const completedCount = computed(() => {
@@ -119,6 +137,13 @@ export const useRoadmapStore = defineStore('roadmap', () => {
 
       if (Array.isArray(response.data)) {
         roadmapTree.value = response.data
+        const targetLvlObj = levels.value.find(l => l.id === targetLevel)
+        if (targetLvlObj && response.data.length > 0) {
+          targetLvlObj.totalLessons = response.data.length
+          targetLvlObj.completedLessons = response.data.filter(i => i.status === 'completed').length
+          targetLvlObj.progressPercent = Math.min(100, Math.round((targetLvlObj.completedLessons / targetLvlObj.totalLessons) * 100))
+          targetLvlObj.xpReward = response.data.reduce((s, i) => s + Number(i.xp_reward || i.xp || 100), 0)
+        }
       } else {
         roadmapTree.value = []
       }
@@ -128,6 +153,25 @@ export const useRoadmapStore = defineStore('roadmap', () => {
       error.value = err.response?.data?.detail || err.message || 'Не удалось загрузить курсы с сервера FastAPI'
     } finally {
       isLoading.value = false
+    }
+  }
+
+  async function fetchLevelSummaries() {
+    try {
+      const { data } = await apiClient.get('/api/levels/summary')
+      if (Array.isArray(data)) {
+        for (const item of data) {
+          const target = levels.value.find(l => l.id === item.code)
+          if (target) {
+            target.totalLessons = Number(item.total_lessons ?? target.totalLessons)
+            target.completedLessons = Number(item.completed_lessons ?? 0)
+            target.progressPercent = Number(item.progress_percent ?? 0)
+            target.xpReward = Number(item.total_xp ?? target.xpReward)
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[RoadmapStore] Не удалось загрузить сводку колод:', err?.message || err)
     }
   }
 
@@ -173,6 +217,7 @@ export const useRoadmapStore = defineStore('roadmap', () => {
     earnedXp,
     nextActiveLesson,
     fetchRoadmap,
+    fetchLevelSummaries,
     setLevel,
     handleNodeClick,
     closeLockedModal,
